@@ -18,6 +18,7 @@ import base64
 import hashlib
 import hmac
 import json
+import mimetypes
 import os
 import socket
 import sys
@@ -64,8 +65,8 @@ load_env_file(ROOT / "server" / ".env")
 ADMIN_TG_ID = int(os.getenv("ADMIN_TG_ID", "1018272961"))
 BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip()
 WEB_APP_URL = os.getenv("WEB_APP_URL", "").strip()
-CHANNEL_URL = os.getenv("CHANNEL_URL", "https://t.me/wertisochat").strip()
-REVIEWS_URL = os.getenv("REVIEWS_URL", "https://t.me/wertisobot").strip()
+CHANNEL_URL = os.getenv("CHANNEL_URL", "https://t.me/zabveni3").strip()
+REVIEWS_URL = os.getenv("REVIEWS_URL", "https://t.me/fbzabvenie").strip()
 GITHUB_TOKEN = os.getenv("GITHUB_TOKEN", "").strip()
 GITHUB_OWNER = os.getenv("GITHUB_OWNER", "wddswemark").strip()
 GITHUB_REPO = os.getenv("GITHUB_REPO", "wdsweshopp").strip()
@@ -74,9 +75,9 @@ CATALOG_LOCK = threading.Lock()
 if WEB_APP_URL.rstrip("/") == "https://your-domain.example":
     WEB_APP_URL = ""
 if CHANNEL_URL.rstrip("/") == "https://t.me/your_channel":
-    CHANNEL_URL = "https://t.me/wertisochat"
+    CHANNEL_URL = "https://t.me/zabveni3"
 if REVIEWS_URL.rstrip("/") == "https://t.me/your_reviews":
-    REVIEWS_URL = "https://t.me/wertisobot"
+    REVIEWS_URL = "https://t.me/fbzabvenie"
 
 
 def send_json(handler: BaseHTTPRequestHandler, value: Any, status: int = 200) -> None:
@@ -253,8 +254,33 @@ class TelegramBot:
         self.offset = 0
         self.api_root = f"https://api.telegram.org/bot{token}/"
 
-    def call(self, method: str, payload: dict[str, Any]) -> dict[str, Any]:
-        request = Request(self.api_root + method, data=json.dumps(payload).encode("utf-8"), headers={"Content-Type": "application/json"})
+    def call(self, method: str, payload: dict[str, Any], photo_path: Path | None = None) -> dict[str, Any]:
+        if photo_path is None:
+            data = json.dumps(payload).encode("utf-8")
+            headers = {"Content-Type": "application/json"}
+        else:
+            boundary = f"----Zabvenie{os.urandom(16).hex()}"
+            content_type = mimetypes.guess_type(photo_path.name)[0] or "application/octet-stream"
+            parts = []
+            for name, value in payload.items():
+                if isinstance(value, (dict, list)):
+                    value = json.dumps(value, ensure_ascii=False)
+                field = (
+                    f"--{boundary}\r\n"
+                    f'Content-Disposition: form-data; name="{name}"\r\n\r\n'
+                    f"{value}\r\n"
+                )
+                parts.append(field.encode("utf-8"))
+            parts.append(
+                f"--{boundary}\r\n"
+                f'Content-Disposition: form-data; name="photo"; filename="{photo_path.name}"\r\n'
+                f"Content-Type: {content_type}\r\n\r\n".encode("utf-8")
+                + photo_path.read_bytes()
+                + f"\r\n--{boundary}--\r\n".encode("ascii")
+            )
+            data = b"".join(parts)
+            headers = {"Content-Type": f"multipart/form-data; boundary={boundary}"}
+        request = Request(self.api_root + method, data=data, headers=headers)
         with urlopen(request, timeout=40) as response:
             return json.loads(response.read().decode("utf-8"))
 
@@ -266,16 +292,53 @@ class TelegramBot:
         rows.append([{"text": "Часто задаваемые вопросы", "callback_data": "faq"}])
         return {"inline_keyboard": rows}
 
+    def menu_markup(self) -> dict[str, Any]:
+        return self.reply_markup()
+
+    def send_menu(self, chat_id: int) -> None:
+        caption = "ЗАБВЕНИЕ\n\nВыберите действие:"
+        payload = {"chat_id": chat_id, "caption": caption, "reply_markup": self.menu_markup()}
+        banner = ROOT / "hi.png"
+        if banner.is_file():
+            self.call("sendPhoto", payload, photo_path=banner)
+        else:
+            self.call("sendMessage", {"chat_id": chat_id, "text": caption, "reply_markup": self.menu_markup()})
+
+    def edit_menu_message(self, message: dict[str, Any], text: str, is_faq: bool) -> None:
+        keyboard = [[{"text": "← Назад", "callback_data": "menu"}]] if is_faq else self.menu_markup()["inline_keyboard"]
+        payload = {
+            "chat_id": message["chat"]["id"],
+            "message_id": message["message_id"],
+            "reply_markup": {"inline_keyboard": keyboard},
+        }
+        if message.get("photo"):
+            payload["caption"] = text
+            method = "editMessageCaption"
+        else:
+            payload["text"] = text
+            method = "editMessageText"
+        self.call(method, payload)
+
     def send(self, chat_id: int, text: str) -> None:
-        self.call("sendMessage", {"chat_id": chat_id, "text": text, "reply_markup": self.reply_markup()})
+        self.call("sendMessage", {"chat_id": chat_id, "text": text})
 
     def handle(self, update: dict[str, Any]) -> None:
         callback = update.get("callback_query")
         if callback:
             query_id = callback.get("id")
             self.call("answerCallbackQuery", {"callback_query_id": query_id})
-            if callback.get("data") == "faq":
-                self.send(int(callback["message"]["chat"]["id"]), "Как это работает\n\nОткрой вещь, посмотри фото свайпом и напиши продавцу. Избранное сохраняется в приложении.")
+            if callback.get("data") in {"faq", "menu"}:
+                is_faq = callback["data"] == "faq"
+                text = (
+                    "Часто задаваемые вопросы\n\n"
+                    "• Где находятся вещи? Я физически нахожусь в Воронеже, соответственно, самовывоз и отправка происходят из Воронежа. Под заказ не вожу, все вещи, которые есть в канале, — у меня на руках.\n\n"
+                    "• Как происходит покупка и доставка? Я продаю вещи исключительно по предоплате. Доставка осуществляется через объявление на Авито (или напрямую по просьбе покупателя), отправляю всеми транспортными компаниями.\n\n"
+                    "• Бронь: 20% от стоимости вещи, сроки оговариваются лично. Обычно для вещей дешевле 3000 ₽ срок до 3 дней, а для вещей дороже 3000 ₽ не более недели. Залог в размере 20% входит в стоимость вещи и не возвращается при невыкупе.\n\n"
+                    "• Размеры и возврат: Размер всех вещей единый. Пишется через тире, потому что подходит на оба размера. Сверяйте замеры в карточке, возврата нет."
+                    if is_faq
+                    else "ЗАБВЕНИЕ\n\nВыберите действие:"
+                )
+                self.edit_menu_message(callback["message"], text, is_faq)
             return
         message = update.get("message") or {}
         text = str(message.get("text", "")).strip()
@@ -284,6 +347,9 @@ class TelegramBot:
         chat_id = int(message["chat"]["id"])
         user_id = int((message.get("from") or {}).get("id", 0))
         command = text.split(maxsplit=1)[0].split("@", 1)[0].lower()
+        if command in {"/start", "/menu"}:
+            self.send_menu(chat_id)
+            return
         if command in {"/admin", "/add", "/delete", "/catalog", "/categories"} and user_id != ADMIN_TG_ID:
             self.send(chat_id, "Эта команда доступна только владельцу магазина.")
             return
@@ -306,7 +372,7 @@ class TelegramBot:
         elif command == "/delete":
             self.delete_product(chat_id, text.partition(" ")[2])
         else:
-            self.send(chat_id, "Забвение\n\nВсё, что сейчас есть в наличии, фото, размеры и цены. Загляни, пока вещь не ушла.")
+            self.send_menu(chat_id)
 
     def send_catalog(self, chat_id: int) -> None:
         try:
