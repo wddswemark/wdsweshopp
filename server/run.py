@@ -1,0 +1,306 @@
+#!/usr/bin/env python3
+"""ЗАПУСК ЗАБВЕНИЯ.
+
+Статическая витрина и небольшой Telegram-поллинг запускаются одной командой.
+Секреты берутся только из переменных окружения:
+
+    $env:BOT_TOKEN = '...'
+    $env:WEB_APP_URL = 'https://your-domain.example/'
+    py run.py
+
+Для локального просмотра достаточно `py run.py --no-bot`.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import hmac
+import json
+import mimetypes
+import os
+import socket
+import sys
+import tempfile
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Any
+from urllib.parse import parse_qsl, unquote, urlparse
+from urllib.request import Request, urlopen
+
+
+ROOT = Path(__file__).resolve().parent.parent
+CATALOG_PATH = ROOT / "catalog.json"
+
+
+def load_env_file(path: Path) -> None:
+    """Загружает простые KEY=VALUE без внешней зависимости dotenv."""
+    if not path.is_file():
+        return
+    try:
+        lines = path.read_text(encoding="utf-8-sig").splitlines()
+    except OSError:
+        return
+    for raw in lines:
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("export "):
+            line = line[7:].lstrip()
+        key, separator, value = line.partition("=")
+        key = key.strip()
+        if not separator or not key or not key.replace("_", "").isalnum():
+            continue
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\\\"'":
+            value = value[1:-1]
+        os.environ.setdefault(key, value)
+
+
+# Токен читается только из реального .env или переменных окружения.
+load_env_file(ROOT / "server" / ".env")
+
+ADMIN_TG_ID = int(os.getenv("ADMIN_TG_ID", "1018272961"))
+BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip()
+WEB_APP_URL = os.getenv("WEB_APP_URL", "").strip()
+CHANNEL_URL = os.getenv("CHANNEL_URL", "https://t.me/wertisochat").strip()
+REVIEWS_URL = os.getenv("REVIEWS_URL", "https://t.me/wertisobot").strip()
+if WEB_APP_URL.rstrip("/") == "https://your-domain.example":
+    WEB_APP_URL = ""
+if CHANNEL_URL.rstrip("/") == "https://t.me/your_channel":
+    CHANNEL_URL = "https://t.me/wertisochat"
+if REVIEWS_URL.rstrip("/") == "https://t.me/your_reviews":
+    REVIEWS_URL = "https://t.me/wertisobot"
+
+
+def send_json(handler: BaseHTTPRequestHandler, value: Any, status: int = 200) -> None:
+    payload = json.dumps(value, ensure_ascii=False, indent=2).encode("utf-8")
+    handler.send_response(status)
+    handler.send_header("Content-Type", "application/json; charset=utf-8")
+    handler.send_header("Content-Length", str(len(payload)))
+    handler.send_header("Cache-Control", "no-store")
+    handler.end_headers()
+    handler.wfile.write(payload)
+
+
+def validate_catalog(value: Any) -> dict[str, Any]:
+    if not isinstance(value, dict) or isinstance(value, list):
+        raise ValueError("Каталог должен быть JSON-объектом")
+    if not isinstance(value.get("items"), list):
+        raise ValueError("В каталоге нужен массив items")
+    if len(value["items"]) > 2000:
+        raise ValueError("В каталоге слишком много позиций")
+    if "cats" in value and not isinstance(value["cats"], list):
+        raise ValueError("cats должен быть массивом")
+    return value
+
+
+def telegram_user_from_init_data(init_data: str) -> tuple[int | None, str]:
+    """Проверяет подпись Telegram WebApp initData и возвращает user id."""
+    if not BOT_TOKEN:
+        return None, "BOT_TOKEN не задан"
+    try:
+        values = dict(parse_qsl(init_data, keep_blank_values=True))
+        received_hash = values.pop("hash", "")
+        if not received_hash:
+            return None, "Нет hash"
+        check_string = "\n".join(f"{key}={values[key]}" for key in sorted(values))
+        secret_key = hmac.new(BOT_TOKEN.encode("utf-8"), b"WebAppData", hashlib.sha256).digest()
+        expected_hash = hmac.new(secret_key, check_string.encode("utf-8"), hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(received_hash, expected_hash):
+            return None, "Неверная подпись Telegram"
+        auth_date = int(values.get("auth_date", "0"))
+        if auth_date and abs(time.time() - auth_date) > 86400:
+            return None, "Срок initData истёк"
+        user = json.loads(values.get("user", "{}"))
+        user_id = int(user.get("id", 0))
+        return (user_id or None), "ok"
+    except (ValueError, TypeError, json.JSONDecodeError):
+        return None, "Некорректный initData"
+
+
+def is_admin_request(handler: BaseHTTPRequestHandler) -> tuple[bool, str]:
+    init_data = handler.headers.get("X-Telegram-Init-Data", "")
+    user_id, reason = telegram_user_from_init_data(init_data)
+    if user_id != ADMIN_TG_ID:
+        return False, reason if reason != "ok" else "Только администратор может менять каталог"
+    return True, "ok"
+
+
+class StoreHandler(BaseHTTPRequestHandler):
+    server_version = "ZabveniePython/1.0"
+
+    def log_message(self, format: str, *args: Any) -> None:
+        sys.stdout.write("[%s] %s\n" % (time.strftime("%H:%M:%S"), format % args))
+
+    def end_headers(self) -> None:
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "same-origin")
+        self.send_header("Access-Control-Allow-Origin", os.getenv("ALLOWED_ORIGIN", "https://wddswemark.github.io"))
+        self.send_header("Access-Control-Allow-Headers", "content-type, x-telegram-init-data")
+        self.send_header("Access-Control-Allow-Methods", "GET, PUT, OPTIONS")
+        super().end_headers()
+
+    def do_OPTIONS(self) -> None:
+        self.send_response(204)
+        self.end_headers()
+
+    def do_GET(self) -> None:
+        path = urlparse(self.path).path
+        if path == "/api/health":
+            send_json(self, {"ok": True, "service": "zabvenie-python"})
+            return
+        if path == "/api/catalog":
+            try:
+                send_json(self, json.loads(CATALOG_PATH.read_text(encoding="utf-8")))
+            except (OSError, json.JSONDecodeError) as error:
+                send_json(self, {"error": str(error)}, 500)
+            return
+        self.serve_static(path)
+
+    def do_PUT(self) -> None:
+        if urlparse(self.path).path != "/api/catalog":
+            send_json(self, {"error": "Not found"}, 404)
+            return
+        allowed, reason = is_admin_request(self)
+        if not allowed:
+            send_json(self, {"error": "Unauthorized", "reason": reason}, 401)
+            return
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if length > 5 * 1024 * 1024:
+                raise ValueError("Каталог больше 5 MB")
+            catalog = validate_catalog(json.loads(self.rfile.read(length).decode("utf-8")))
+            payload = json.dumps(catalog, ensure_ascii=False, indent=2) + "\n"
+            fd, temporary = tempfile.mkstemp(prefix="catalog-", suffix=".json", dir=ROOT)
+            try:
+                with os.fdopen(fd, "w", encoding="utf-8") as stream:
+                    stream.write(payload)
+                os.replace(temporary, CATALOG_PATH)
+            finally:
+                if os.path.exists(temporary):
+                    os.unlink(temporary)
+            send_json(self, {"ok": True, "items": len(catalog["items"])})
+        except (ValueError, json.JSONDecodeError, UnicodeDecodeError) as error:
+            send_json(self, {"error": str(error)}, 400)
+        except OSError as error:
+            send_json(self, {"error": str(error)}, 500)
+
+    def serve_static(self, request_path: str) -> None:
+        relative = unquote(request_path.lstrip("/")) or "index.html"
+        target = (ROOT / relative).resolve()
+        try:
+            target.relative_to(ROOT)
+        except ValueError:
+            self.send_error(403)
+            return
+        if target.is_dir():
+            target = target / "index.html"
+        if not target.is_file():
+            self.send_error(404)
+            return
+        try:
+            payload = target.read_bytes()
+        except OSError:
+            self.send_error(404)
+            return
+        content_type = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
+        self.send_response(200)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(payload)))
+        self.end_headers()
+        self.wfile.write(payload)
+
+
+class TelegramBot:
+    def __init__(self, token: str, stop_event: threading.Event) -> None:
+        self.token = token
+        self.stop_event = stop_event
+        self.offset = 0
+        self.api_root = f"https://api.telegram.org/bot{token}/"
+
+    def call(self, method: str, payload: dict[str, Any]) -> dict[str, Any]:
+        request = Request(self.api_root + method, data=json.dumps(payload).encode("utf-8"), headers={"Content-Type": "application/json"})
+        with urlopen(request, timeout=40) as response:
+            return json.loads(response.read().decode("utf-8"))
+
+    def reply_markup(self) -> dict[str, Any]:
+        rows: list[list[dict[str, Any]]] = []
+        if WEB_APP_URL:
+            rows.append([{"text": "Смотреть наличие", "web_app": {"url": WEB_APP_URL}}])
+        rows.append([{"text": "Канал", "url": CHANNEL_URL}, {"text": "Отзывы", "url": REVIEWS_URL}])
+        rows.append([{"text": "Часто задаваемые вопросы", "callback_data": "faq"}])
+        return {"inline_keyboard": rows}
+
+    def send(self, chat_id: int, text: str) -> None:
+        self.call("sendMessage", {"chat_id": chat_id, "text": text, "reply_markup": self.reply_markup()})
+
+    def handle(self, update: dict[str, Any]) -> None:
+        callback = update.get("callback_query")
+        if callback:
+            query_id = callback.get("id")
+            self.call("answerCallbackQuery", {"callback_query_id": query_id})
+            if callback.get("data") == "faq":
+                self.send(int(callback["message"]["chat"]["id"]), "Как это работает\n\nОткрой вещь, посмотри фото свайпом и напиши продавцу. Избранное сохраняется в приложении.")
+            return
+        message = update.get("message") or {}
+        text = str(message.get("text", "")).strip()
+        if not text:
+            return
+        chat_id = int(message["chat"]["id"])
+        user_id = int((message.get("from") or {}).get("id", 0))
+        if text.startswith("/admin"):
+            self.send(chat_id, "Админ-доступ разрешён." if user_id == ADMIN_TG_ID else "Эта команда доступна только владельцу магазина.")
+        else:
+            self.send(chat_id, "Забвение\n\nВсё, что сейчас есть в наличии, фото, размеры и цены. Загляни, пока вещь не ушла.")
+
+    def run(self) -> None:
+        print("Telegram-поллинг включён.")
+        while not self.stop_event.is_set():
+            try:
+                response = self.call("getUpdates", {"timeout": 25, "offset": self.offset, "allowed_updates": ["message", "callback_query"]})
+                for update in response.get("result", []):
+                    self.offset = int(update["update_id"]) + 1
+                    self.handle(update)
+            except Exception as error:  # сеть может временно пропасть
+                print(f"Telegram: {error}")
+                self.stop_event.wait(4)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Забвение: Python-сервер и Telegram-бот")
+    default_host = "0.0.0.0" if WEB_APP_URL else "127.0.0.1"
+    parser.add_argument("--host", default=os.getenv("HOST", default_host))
+    parser.add_argument("--port", type=int, default=int(os.getenv("PORT", "4190")))
+    parser.add_argument("--no-bot", action="store_true", help="не запускать Telegram polling")
+    args = parser.parse_args()
+    stop_event = threading.Event()
+    server = ThreadingHTTPServer((args.host, args.port), StoreHandler)
+    print(f"Забвение: http://{args.host}:{args.port}")
+    try:
+        lan_ip = socket.gethostbyname(socket.gethostname())
+    except OSError:
+        lan_ip = "127.0.0.1"
+    if lan_ip not in {"127.0.0.1", "0.0.0.0"}:
+        print(f"В сети: http://{lan_ip}:{args.port}")
+    if not WEB_APP_URL:
+        print("WEB_APP_URL не задан: кнопка Web App в боте выключена.")
+        print("Для Telegram нужен публичный HTTPS-адрес, одного локального IP недостаточно.")
+    if not args.no_bot and BOT_TOKEN:
+        threading.Thread(target=TelegramBot(BOT_TOKEN, stop_event).run, daemon=True).start()
+    elif not args.no_bot:
+        print("Telegram-поллинг выключен: задайте BOT_TOKEN в окружении.")
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nОстановка.")
+    finally:
+        stop_event.set()
+        server.server_close()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
