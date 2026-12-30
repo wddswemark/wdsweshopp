@@ -17,6 +17,10 @@
   const prefsKey = 'zabvenie:filters';
   const favKey = 'zabvenie:favs';
   let editingItemId = null;
+  document.addEventListener('click', (event) => {
+    if (!event.isTrusted || !event.target.closest('button, .card')) return;
+    window.Telegram?.WebApp?.HapticFeedback?.impactOccurred?.('light');
+  }, true);
   const readFavs = () => { try { return new Set(JSON.parse(localStorage.getItem(favKey) || '[]')); } catch { return new Set(); } };
   const writeFavs = (set) => localStorage.setItem(favKey, JSON.stringify([...set]));
 
@@ -139,6 +143,7 @@
       detail.style.removeProperty('--detail-shift');
       detail.style.removeProperty('--detail-opacity');
       document.body.classList.remove('modal-open');
+      $$('.card.selected').forEach((card) => card.classList.remove('selected'));
       detailItem = null;
     }, swipe ? 360 : 300);
   }
@@ -180,7 +185,31 @@
   });
   const detailCard = $('.detail-card', detail);
   (() => {
-    let active = false, startX = 0, startY = 0, lastY = 0, startedOnGallery = false;
+    let active = false, startX = 0, startY = 0, lastY = 0;
+    const begin = (x, y, target) => {
+      if (detailCard.scrollTop > 0 || target.closest('button,input,select,textarea,a')) return false;
+      active = true;
+      startX = x;
+      startY = lastY = y;
+      detail.classList.add('dragging');
+      return true;
+    };
+    const move = (x, y, event) => {
+      if (!active) return;
+      const dx = x - startX, dy = y - startY;
+      if (Math.abs(dx) > Math.abs(dy) || dy < 0 || detailCard.scrollTop > 0) {
+        active = false;
+        detail.classList.remove('dragging');
+        detail.style.removeProperty('--detail-shift');
+        detail.style.removeProperty('--detail-opacity');
+        return;
+      }
+      if (dy > 8) event.preventDefault();
+      lastY = y;
+      const progress = Math.min(1, dy / Math.max(detailCard.clientHeight, 1));
+      detail.style.setProperty('--detail-shift', `${dy}px`);
+      detail.style.setProperty('--detail-opacity', `${1 - progress * .7}`);
+    };
     const reset = (cancelled = false) => {
       if (!active) return;
       const distance = Math.max(0, lastY - startY);
@@ -191,25 +220,22 @@
       detail.style.removeProperty('--detail-opacity');
     };
     detailCard.addEventListener('pointerdown', (e) => {
-      if (e.pointerType === 'mouse' && e.button !== 0) return;
-      if (detailCard.scrollTop > 0) return;
-      startedOnGallery = Boolean(e.target.closest('.gallery-track'));
-      if (startedOnGallery) return;
-      active = true; startX = e.clientX; startY = lastY = e.clientY;
-      detail.classList.add('dragging');
+      if (e.pointerType !== 'mouse' || e.button !== 0) return;
+      if (begin(e.clientX, e.clientY, e.target)) detailCard.setPointerCapture(e.pointerId);
     });
-    detailCard.addEventListener('pointermove', (e) => {
-      if (!active) return;
-      const dx = e.clientX - startX, dy = e.clientY - startY;
-      if (Math.abs(dx) > Math.abs(dy) || dy < 0) return;
-      lastY = e.clientY; e.preventDefault();
-      const progress = Math.min(1, dy / Math.max(detailCard.clientHeight, 1));
-      detail.style.setProperty('--detail-shift', `${dy}px`);
-      detail.style.setProperty('--detail-opacity', `${1 - progress * .7}`);
-    }, { passive: false });
+    detailCard.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') move(e.clientX, e.clientY, e); }, { passive: false });
     detailCard.addEventListener('pointerup', () => reset());
     detailCard.addEventListener('pointercancel', () => reset(true));
-    detailCard.addEventListener('pointerleave', () => { if (active && startedOnGallery) reset(true); });
+    detailCard.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1) { reset(true); return; }
+      begin(e.touches[0].clientX, e.touches[0].clientY, e.target);
+    }, { passive: true });
+    detailCard.addEventListener('touchmove', (e) => {
+      if (e.touches.length !== 1) { reset(true); return; }
+      move(e.touches[0].clientX, e.touches[0].clientY, e);
+    }, { passive: false });
+    detailCard.addEventListener('touchend', () => reset());
+    detailCard.addEventListener('touchcancel', () => reset(true));
   })();
   $('#sellerBtn').addEventListener('click', () => {
     if (!detailItem) return;

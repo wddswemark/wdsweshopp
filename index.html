@@ -173,6 +173,9 @@ document.fonts.load('200px "Deutsch Gothic"','Забвение').then(start,star
 <style>
 .admin-form-actions{grid-column:1/-1;display:flex;gap:8px}.admin-form-actions #adminAdd{flex:1;margin:0}.admin-form-actions #adminCancelEdit{margin:0}
 .admin-item-actions{display:flex;align-items:center;gap:6px;flex:none}.admin-item-actions button{min-height:34px;padding:5px 9px;border:1px solid #ffffff20;border-radius:7px;color:#c5cdd0;font:600 12px 'Barlow Condensed'}.admin-item-actions button[data-remove]{width:34px;padding:0;color:#e3a9b0;border-color:#6b273355;font-size:20px}
+.toolbar{position:sticky;top:0;z-index:10;background:#080a0bea;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.detail.dragging .detail-card{transform:translate3d(0,var(--detail-shift),0) scale(.97);opacity:var(--detail-opacity);transition:none}
+.card.selected{filter:none;outline:0}.card.selected .media:before{content:none;display:none}
 </style>
 </body></html>
 

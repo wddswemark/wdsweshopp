@@ -252,6 +252,7 @@ class TelegramBot:
         self.token = token
         self.stop_event = stop_event
         self.offset = 0
+        self.menu_messages: dict[int, int] = {}
         self.api_root = f"https://api.telegram.org/bot{token}/"
 
     def call(self, method: str, payload: dict[str, Any], photo_path: Path | None = None) -> dict[str, Any]:
@@ -296,13 +297,18 @@ class TelegramBot:
         return self.reply_markup()
 
     def send_menu(self, chat_id: int) -> None:
+        previous_id = self.menu_messages.get(chat_id)
+        if previous_id:
+            self.call("deleteMessage", {"chat_id": chat_id, "message_id": previous_id})
         caption = "ЗАБВЕНИЕ\n\nВыберите действие:"
         payload = {"chat_id": chat_id, "caption": caption, "reply_markup": self.menu_markup()}
         banner = ROOT / "hi.png"
         if banner.is_file():
-            self.call("sendPhoto", payload, photo_path=banner)
+            result = self.call("sendPhoto", payload, photo_path=banner)
         else:
-            self.call("sendMessage", {"chat_id": chat_id, "text": caption, "reply_markup": self.menu_markup()})
+            result = self.call("sendMessage", {"chat_id": chat_id, "text": caption, "reply_markup": self.menu_markup()})
+        if result.get("ok"):
+            self.menu_messages[chat_id] = int(result["result"]["message_id"])
 
     def edit_menu_message(self, message: dict[str, Any], text: str, is_faq: bool) -> None:
         keyboard = [[{"text": "← Назад", "callback_data": "menu"}]] if is_faq else self.menu_markup()["inline_keyboard"]
@@ -372,7 +378,7 @@ class TelegramBot:
         elif command == "/delete":
             self.delete_product(chat_id, text.partition(" ")[2])
         else:
-            self.send_menu(chat_id)
+            self.send(chat_id, "Чтобы открыть меню, отправьте /menu.")
 
     def send_catalog(self, chat_id: int) -> None:
         try:
