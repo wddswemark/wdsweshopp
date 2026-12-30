@@ -31,7 +31,7 @@
       "t": "motik mell",
       "d": "DAYN",
       "s": "M-L",
-      "p": 12345,
+      "p": 9876,
       "c": 1,
       "at": 1798655570,
       "ph": [
@@ -46,15 +46,15 @@
       },
       "ik": 0,
       "bp": 12345,
-      "o": 0,
-      "k": 0
+      "o": 12345,
+      "k": 20
     },
     {
       "id": 1005,
       "t": "zalupa",
       "d": "SDFGSD",
       "s": "N-L",
-      "p": 124,
+      "p": 99,
       "c": 3,
       "at": 1798655264,
       "ph": [
@@ -69,8 +69,8 @@
       },
       "ik": 0,
       "bp": 124,
-      "o": 0,
-      "k": 0
+      "o": 124,
+      "k": 20
     },
     {
       "id": 1003,
@@ -89,14 +89,16 @@
           "h": 800,
           "l": "UklGRl4AAABXRUJQVlA4IFIAAACwAwCdASoOABMAPxFysVAsJqSisAgBgCIJZQDA3B9TdvmvJaYUAAD+6/5Dn44j35Anatn5gPZcGOCO18PHi4WqItoNF4KqEcZK3Z7uTaIVwAAA"
         }
-      ]
+      ],
+      "ik": 20,
+      "bp": 6500
     },
     {
       "id": 1002,
       "t": "Тестовый худи «Луна»",
       "d": "Тестовая позиция для локального каталога.",
       "s": "L",
-      "p": 3400,
+      "p": 2720,
       "c": 0,
       "at": 1798641696.042,
       "ph": [
@@ -106,14 +108,18 @@
           "h": 800,
           "l": "UklGRiQAAABXRUJQVlA4IBgAAAAwAQCdASoOABAABABoJaQAA3AA/vFU4AA="
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": 3400,
+      "o": 3400,
+      "k": 20
     },
     {
       "id": 1001,
       "t": "Тестовая куртка «Ноль»",
       "d": "Тестовая позиция для проверки карточки, избранного и админки.",
       "s": "M",
-      "p": 2900,
+      "p": 2320,
       "c": 0,
       "at": 1798641697,
       "ph": [
@@ -123,14 +129,18 @@
           "h": 800,
           "l": "UklGRjoAAABXRUJQVlA4IC4AAADQAQCdASoOABAABABoJaQAAvc6PZ4+IAD+6dJw+X5fPuc1ttMUtCfXoU9wAAAA"
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": 2900,
+      "o": 2900,
+      "k": 20
     },
     {
       "id": 60,
       "t": "True Religion Rare Structure Shorts",
       "d": "очень красивые шорты, сидят невероятно потрясающе, материал шорт очень необычный и приятный, цвет ваще топовый. стоит качественная фурнитура talon. личная полка и рекомендация вам. оригинал.",
       "s": "M-XL",
-      "p": 5000,
+      "p": 4000,
       "c": 3,
       "at": 1798317493,
       "m": 1671,
@@ -147,14 +157,18 @@
           "h": 800,
           "l": "UklGRlQAAABXRUJQVlA4IEgAAACwAwCdASoOABMAPxFysFAsJqSisAgBgCIJZwDE2B4iQUTrw+TneAD+olgOVktrbINfa7DOyr59dU88AdHL6S8583RB+u6DyAA="
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": 5000,
+      "o": 5000,
+      "k": 20
     },
     {
       "id": 59,
       "t": "Base Winter Jacket",
       "d": "хорошая кроп посадка, максимально идеальная дутая база. спокойно выдержит до -30, очень теплый.",
       "s": "M",
-      "p": 3500,
+      "p": 2800,
       "c": 1,
       "at": 1798309896,
       "m": 1670,
@@ -165,14 +179,18 @@
           "h": 800,
           "l": "UklGRiQAAABXRUJQVlA4IBgAAAAwAQCdASoOABAABABoJaQAA3AA/vFU4AA="
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": 3500,
+      "o": 3500,
+      "k": 20
     },
     {
       "id": 58,
       "t": "True Religion Ricky Jeans with Flaps",
       "d": "состояние новых, клевые трушки на флапах. приятный голубой цвет. оригинал",
       "s": "L",
-      "p": 6000,
+      "p": 4800,
       "c": 3,
       "at": 1798309896,
       "m": 1668,
@@ -189,14 +207,18 @@
           "h": 800,
           "l": "UklGRl4AAABXRUJQVlA4IFIAAACQAwCdASoOABMAPxFysFAsJqSisAgBgCIJQBOmUAAl14Pnd5fwAPpg3UvR18l5UEzGbKnpXKYLWLKblmFzgzlv2Ug118WJxUzltH7OLAr7gAAA"
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": 6000,
+      "o": 6000,
+      "k": 20
     },
     {
       "id": 57,
       "t": "True Religion Snake Jeans",
       "d": "состояние новых, очень красивая вышивка сзади. крутой стрейт фит. оригинал!",
       "s": "M-L",
-      "p": 6000,
+      "p": 4800,
       "c": 3,
       "at": 1798309896,
       "m": 1666,
@@ -213,14 +235,18 @@
           "h": 800,
           "l": "UklGRlwAAABXRUJQVlA4IFAAAABQAwCdASoOABIAPxF0sVCsJqSisAgBgCIJZwAASFpl795fAAD+5nmQPiyypD9rJXUfA6GiOiz3wYCdxwQzTF+F7CVmlXawy4iPrNw6CouAAA=="
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": 6000,
+      "o": 6000,
+      "k": 20
     },
     {
       "id": 56,
       "t": "Roen Sport Velvet Skull Zip Up",
       "d": "редкая японская мастерка от бренда roen. сделана из велюра/вельвета, на груди вышивка черепа и кристаллы, сзади же - лого бренда скриптом.",
       "s": "M-L",
-      "p": 9000,
+      "p": 7200,
       "c": 2,
       "at": 1798235403,
       "m": 1665,
@@ -231,14 +257,18 @@
           "h": 800,
           "l": "UklGRjQAAABXRUJQVlA4ICgAAACwAgCdASoOABMAPxFysFAsJqSisAgBgCIJaQAAeyAA/u+eqKM8gAAA"
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": 9000,
+      "o": 9000,
+      "k": 20
     },
     {
       "id": 55,
       "t": "Maison Mihara Yasuhiro x GU Hoodie",
       "d": "коллаборация двух японских брендов - maison miharayasuhiro и gu.\nинтересные надписи вышиты по всему периметру",
       "s": "L",
-      "p": 3900,
+      "p": 3120,
       "c": 2,
       "at": 1798235373,
       "m": 1664,
@@ -249,7 +279,11 @@
           "h": 800,
           "l": "UklGRloAAABXRUJQVlA4IE4AAADwAQCdASoOABAABABoJQBOgBnjc9GZMEAA/vV1Vs5+z5oCPC1J9sPrR5fqhQgN5kWD2iAdlDKbvj60Crk00Btw4vWU7zFo8lTK5qNwAAA="
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": 3900,
+      "o": 3900,
+      "k": 20
     },
     {
       "id": 54,
@@ -267,7 +301,11 @@
           "h": 800,
           "l": "UklGRmQAAABXRUJQVlA4IFgAAAAwAgCdASoOAA4ABABoJZwAD5DwJutzLA4KAAD+bFVnhWjDwtn+wgBbWfpiI+Y7RMcfAXzwgeApG/k1D8Hfj7euQ1iaWthD0UrXJOdfwaXt6Kz9dZnAgAAA"
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": null,
+      "o": 0,
+      "k": 0
     },
     {
       "id": 53,
@@ -285,7 +323,11 @@
           "h": 800,
           "l": "UklGRmoAAABXRUJQVlA4IF4AAAAwAgCdASoOABAABABoJZQC7AEedIaU6PasJgD+6pXK2kqFgfXVWwf+39NcUX/g54JGBhP6qMj4z1nV4o0zFhjptIWy4ndLIgBd3nM1O59iX8rfrw/S3daxp5RaAAAA"
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": null,
+      "o": 0,
+      "k": 0
     },
     {
       "id": 52,
@@ -303,7 +345,11 @@
           "h": 800,
           "l": "UklGRmoAAABXRUJQVlA4IF4AAABQAgCdASoOAA8ABABoJYwCdAEQaG9W/0TccAAA/sd7PBocX1TtWhy4Yd7YIgyKzs+139vgWf7Yxmu5aAYddqSyPRvIFnm3CCds86ReY4O0DaOW0ruA5aE2gSjQUAAA"
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": null,
+      "o": 0,
+      "k": 0
     },
     {
       "id": 51,
@@ -321,7 +367,11 @@
           "h": 792,
           "l": "UklGRmYAAABXRUJQVlA4IFoAAACwAQCdASoOAA4ABABoJYwCdAYuQuQAAP5m2qw1WSurnQLTtBXDzyQ+aDanpaQa63e7ODLIVMD6tKgzVfI9qP5HJumG8HjovWPsHoSWxq5o8TYeDvY2bgOiWgA="
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": null,
+      "o": 0,
+      "k": 0
     },
     {
       "id": 50,
@@ -339,7 +389,11 @@
           "h": 767,
           "l": "UklGRmIAAABXRUJQVlA4IFYAAAAQAgCdASoOAA0ABABoJQBOgCK4BhtgAKgAAP6ZN+FNFBgwuk5uG+sThC5oL1kckrhoI+SSezBuIJnDg4VPQF9q8bugP/KcYFAWyfcNrt/7VbO/GgAAAA=="
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": null,
+      "o": 0,
+      "k": 0
     },
     {
       "id": 49,
@@ -357,7 +411,11 @@
           "h": 800,
           "l": "UklGRmgAAABXRUJQVlA4IFwAAAAQAgCdASoOAA4ABABoJYwCdADhaZr7qswAAP7I2TJY8Fv7utmzVxz+Nu6TklkW5R8f5Dn27VoxowhNTPiLR+JEFzzzUGAalC16I5Nr9MZyApsY3yx/HumH1QAAAA=="
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": null,
+      "o": 0,
+      "k": 0
     },
     {
       "id": 48,
@@ -375,7 +433,11 @@
           "h": 800,
           "l": "UklGRmYAAABXRUJQVlA4IFoAAAAQAgCdASoOAA8ABABoJYwCw7DJ1/sSwG72AP71fYe3/cYpIUc1jiv+fo8OB6wwqk2K/G1bkqpn5IOISPLkaKDW4+wg7/ZT3oTe8hiXTrZO4DyrAWcpqS/xmAA="
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": null,
+      "o": 0,
+      "k": 0
     },
     {
       "id": 47,
@@ -393,7 +455,11 @@
           "h": 800,
           "l": "UklGRlgAAABXRUJQVlA4IEwAAAAwAgCdASoOAA4ABABoJZQCdAEQFRjB4AAwAAD+5ziNNzdy5Ex6W7yJl9a7rKeaheapRTWsOVL9FFQXci0QKCF9mpAQe+Bk4tQbsAAA"
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": null,
+      "o": 0,
+      "k": 0
     },
     {
       "id": 46,
@@ -411,14 +477,18 @@
           "h": 800,
           "l": "UklGRl4AAABXRUJQVlA4IFIAAAAQAgCdASoOAA4ABABoJQBOgCKTrRZdYb4AAP6VCKQ5mfHZbRPHNRfst3h9bkJP8nEmZgtBRIoiP6k9a2eQjZDt9yjqMWQpu9147Y3et2xiVoAA"
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": null,
+      "o": 0,
+      "k": 0
     },
     {
       "id": 45,
       "t": "Number (N)ine x Freaks Store Double Sleeve",
       "d": "лонг с двойным рукавом от всем известного японского бренда\nдаблслив рукав, состаренный хлопок, карман с принтом\nфактурная печатка на груди и минималистичный принт",
       "s": "M-L",
-      "p": 5500,
+      "p": 4400,
       "c": 5,
       "at": 1797788236,
       "m": 1652,
@@ -429,14 +499,18 @@
           "h": 800,
           "l": "UklGRioAAABXRUJQVlA4IB4AAAAwAQCdASoOAA4ABABoJaQAA3AA/vFe2UrexrkAAAA="
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": 5500,
+      "o": 5500,
+      "k": 20
     },
     {
       "id": 44,
       "t": "Японское пальто Roen",
       "d": "размер женский\nредчайшее двубортное пальто от японского бренда roen, подразделение rat 🐀\nвыполнено в стиле dark avantgarde, прямиком из нулевых.\nмаксимально необычный крой с широким выходом, глубокий черный оттенок.\nmade in japan.",
       "s": "XS-S",
-      "p": 9000,
+      "p": 7200,
       "c": 1,
       "at": 1797788236,
       "m": 1651,
@@ -447,14 +521,18 @@
           "h": 800,
           "l": "UklGRiYAAABXRUJQVlA4IBoAAAAwAQCdASoOAA4ABABoJaQAA3AA/vFW9ZoAAA=="
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": 9000,
+      "o": 9000,
+      "k": 20
     },
     {
       "id": 43,
       "t": "Distressed Wide Jeans",
       "d": "базовые широкие джинсы, плотный деним. ПОДОЙДЕТ ОКОЛО ДВУХМЕТРОВЫМ ЛЮДЯМ!!!",
       "s": "XL",
-      "p": 2000,
+      "p": 1600,
       "c": 3,
       "at": 1797755901,
       "m": 1650,
@@ -465,14 +543,18 @@
           "h": 800,
           "l": "UklGRjoAAABXRUJQVlA4IC4AAAAwAwCdASoOABIAPxF0sFCsJqSisAgBgCIJaQAAetruw8oAAP7u1sWhRZoAAAAA"
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": 2000,
+      "o": 2000,
+      "k": 20
     },
     {
       "id": 42,
       "t": "Khujo Vintage Parka Jacket",
       "d": "невероятно много деталей, куртка слегка вакс. очень невероятно выглядит и круто фитует. очень рекомендую нах.",
       "s": "M-L",
-      "p": 10000,
+      "p": 8000,
       "c": 1,
       "at": 1797755901,
       "m": 1648,
@@ -489,14 +571,18 @@
           "h": 800,
           "l": "UklGRjQAAABXRUJQVlA4ICgAAACwAgCdASoOABMAPxFwsFAsJiSisAgBgCIJaQAAeyAA/u7TRG31oAAA"
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": 10000,
+      "o": 10000,
+      "k": 20
     },
     {
       "id": 41,
       "t": "Levi's Bootcut Jeans",
       "d": "идеальная база, плотнейшая джинса. вся фурнитура брендирована, глубокий черный цвет. оригинал",
       "s": "S",
-      "p": 4000,
+      "p": 3200,
       "c": 3,
       "at": 1797755901,
       "m": 1643,
@@ -507,14 +593,18 @@
           "h": 800,
           "l": "UklGRjIAAABXRUJQVlA4ICYAAACwAgCdASoOABIAPxFwsFAsJiSisAgBgCIJaQAAeyAA/u97C6hgAA=="
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": 4000,
+      "o": 4000,
+      "k": 20
     },
     {
       "id": 40,
       "t": "Thrasher Tee",
       "d": "",
       "s": "M-L",
-      "p": 2000,
+      "p": 1600,
       "c": 5,
       "at": 1797755900,
       "m": 1640,
@@ -525,14 +615,18 @@
           "h": 800,
           "l": "UklGRi4AAABXRUJQVlA4ICIAAACwAQCdASoOAA8ABABoJaQAAudgP3YAAP71Z4mxeRnoAAAA"
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": 2000,
+      "o": 2000,
+      "k": 20
     },
     {
       "id": 39,
       "t": "Abercrombie & Fitch Parka Winter Jacket",
       "d": "невероятно красивая куртка аберкромби. очень качественная, с теплым подкладом, пойдет на зиму. невероятно красивый хаки цвет. очень рекомендую к приобретению..",
       "s": "S-M",
-      "p": 10000,
+      "p": 8000,
       "c": 1,
       "at": 1797755900,
       "m": 1638,
@@ -543,14 +637,18 @@
           "h": 800,
           "l": "UklGRkoAAABXRUJQVlA4ID4AAAAQAwCdASoOABMAPxFysFAsJqSisAgBgCIJZQAAedpehYAA/u2lEB/id9poMgKd/++OyO3U39MwWrhLjLhAAA=="
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": 10000,
+      "o": 10000,
+      "k": 20
     },
     {
       "id": 38,
       "t": "Philipp Plein Turtleneck",
       "d": "оч красивая кофточка плейн, крутое лого со стразами. красивые цвета, топ",
       "s": "S",
-      "p": 2500,
+      "p": 2000,
       "c": 2,
       "at": 1797755900,
       "m": 1637,
@@ -561,14 +659,18 @@
           "h": 800,
           "l": "UklGRjgAAABXRUJQVlA4ICwAAACwAgCdASoOABEAPxFysFAsJqSisAgBgCIJaQAAeyAA/u8D2M2KsnQbi4AAAA=="
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": 2500,
+      "o": 2500,
+      "k": 20
     },
     {
       "id": 37,
       "t": "adidas Big Logo Sweatshirt",
       "d": "прост адик с прикольным биг лого.",
       "s": "M",
-      "p": 1500,
+      "p": 1200,
       "c": 2,
       "at": 1797755900,
       "m": 1636,
@@ -579,14 +681,18 @@
           "h": 800,
           "l": "UklGRkYAAABXRUJQVlA4IDoAAADQAQCdASoOABAABABoJZAAAudJ72QKAAD+9CQJ0uH3e1S6GiKXgYm8MELv9xIQ7y1mmFmgDKa0uuAA"
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": 1500,
+      "o": 1500,
+      "k": 20
     },
     {
       "id": 36,
       "t": "Vans Patchwork Bandana Low",
       "d": "Невероятно красивые кеды ванс в гранж стилистике, топовые архивненькие.",
       "s": "40, 42, 44",
-      "p": 6000,
+      "p": 4800,
       "c": 4,
       "at": 1797378637,
       "m": 1628,
@@ -603,14 +709,18 @@
           "h": 800,
           "l": "UklGRloAAABXRUJQVlA4IE4AAABwAwCdASoOABkAPxFysFCsJqSisAgBgCIJaQAASrfuWGt9Q9AA/u6gqGunr8jOK+fTQAFscoY5yB8wdDCkAyV/fcYZHiaxRI10euAAAAA="
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": 6000,
+      "o": 6000,
+      "k": 20
     },
     {
       "id": 35,
       "t": "Diesel Faded Wide Jeans",
       "d": "очень крутые карманы спереди и сзади. на штанине контрастный белый след, который добавляет изюминку. очень необычная и классная пара.",
       "s": "L",
-      "p": 4000,
+      "p": 3200,
       "c": 3,
       "at": 1797377076,
       "m": 1627,
@@ -621,14 +731,18 @@
           "h": 800,
           "l": "UklGRl4AAABXRUJQVlA4IFIAAADQAwCdASoOABMAPxF0sFCsJqSisAgBgCIJYwCdABujgWW7iLCjjKAA/uWvdcGYEJ+EPzIQMJ5ioHKWSXEmK1W6/r1kVWixBDh5jqYAPFtzLAAA"
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": 4000,
+      "o": 4000,
+      "k": 20
     },
     {
       "id": 34,
       "t": "Diesel Relaxed Straight Jeans",
       "d": "очень крутые джинсы, фит мега приятный, идеальная база, плотный деним.",
       "s": "L",
-      "p": 4000,
+      "p": 3200,
       "c": 3,
       "at": 1797377076,
       "m": 1626,
@@ -639,14 +753,18 @@
           "h": 800,
           "l": "UklGRlQAAABXRUJQVlA4IEgAAADwAgCdASoOABIAPxFyslAsJqSisAgBgCIJZQC7ADBsAAD+7dtr8pajjQtEWbPsyKS7gLqDD6BFrkuaPX/7BMBgjRNtLDaAAAA="
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": 4000,
+      "o": 4000,
+      "k": 20
     },
     {
       "id": 33,
       "t": "Brass Knuckles Sweatshirt",
       "d": "Хорошая посадка, фит то что над. опасно.",
       "s": "M",
-      "p": 2500,
+      "p": 2000,
       "c": 2,
       "at": 1797103274,
       "m": 1613,
@@ -657,14 +775,18 @@
           "h": 800,
           "l": "UklGRjYAAABXRUJQVlA4ICoAAADQAQCdASoOABAABABoJaQAAudfWl9tAAD+9BxZcMMtGc+fIb8shoiYAAA="
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": 2500,
+      "o": 2500,
+      "k": 20
     },
     {
       "id": 32,
       "t": "Russia Bosco Tracking Winter Jacket",
       "d": "На горы там четко, на снег и тд. Не подведет вас зимой. Рынок авито от 8-15к₽",
       "s": "M-L",
-      "p": 6000,
+      "p": 4800,
       "c": 1,
       "at": 1796585890,
       "m": 1598,
@@ -675,14 +797,18 @@
           "h": 800,
           "l": "UklGRnYAAABXRUJQVlA4IGoAAACQAwCdASoOABEAPxFysFAsJqSisAgBgCIJZwAAXxwwpE1qRqvAAP7r53zI4YvZ3G0V0ZsjEZIqR0cDSDleDON5GSgH4rFwYLKOIyy0RfoFDc37ch7t0/xG5YdF8Ubp7Ov8pr/Nm5wALAAA"
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": 6000,
+      "o": 6000,
+      "k": 20
     },
     {
       "id": 31,
       "t": "Russia Bosco Vintage Set",
       "d": "цена за весь костюм. по отдельности — 2 500 ₽ за вещь",
       "s": "XS-S",
-      "p": 4000,
+      "p": 3200,
       "c": 2,
       "at": 1796585890,
       "m": 1596,
@@ -699,14 +825,18 @@
           "h": 800,
           "l": "UklGRmwAAABXRUJQVlA4IGAAAABwAwCdASoOABMAPxFysFAsJqSisAgBgCIJZADCgB9w5HS6sAAA/uv8/2/SZE0Ns3GM3TN4xYkflgjZ/flk2hbOEXDEtrEgACyb7H+HZYlFEKfu8YaCf8hejyDvCuUOoAA="
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": 4000,
+      "o": 4000,
+      "k": 20
     },
     {
       "id": 30,
       "t": "Terranova Distress Skinny Jeans",
       "d": "Девочки это будет круто сидеть на вас👍",
       "s": "S",
-      "p": 1500,
+      "p": 1200,
       "c": 3,
       "at": 1796585890,
       "m": 1595,
@@ -717,14 +847,18 @@
           "h": 800,
           "l": "UklGRlIAAABXRUJQVlA4IEYAAABwAwCdASoOABMAPxFysFAsJqSisAgBgCIJZQC7AB6vqni4C9gA/uv+QDbMW6OV4cHBeLfIUR96RIN2v0S+Nte+sx56AAAA"
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": 1500,
+      "o": 1500,
+      "k": 20
     },
     {
       "id": 29,
       "t": "Alaska Fur Jacket",
       "d": "Куртка имеющая 5 карманов, очень плотно набита и отлично пойдет на зиму. Мех съемный",
       "s": "L-XL",
-      "p": 4500,
+      "p": 3600,
       "c": 1,
       "at": 1796124018,
       "m": 1584,
@@ -735,14 +869,18 @@
           "h": 800,
           "l": "UklGRjoAAABXRUJQVlA4IC4AAACwAgCdASoOABMAPxFysFAsJqSisAgBgCIJaQAAeyAA/u9Z+efXIPOkhoQVmAAA"
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": 4500,
+      "o": 4500,
+      "k": 20
     },
     {
       "id": 28,
       "t": "Base Winter Pocket Jacket",
       "d": "Очень качественный пухан с плотной набивкой, хорошо пойдет на зиму.",
       "s": "L-XL",
-      "p": 4000,
+      "p": 3200,
       "c": 1,
       "at": 1796124018,
       "m": 1581,
@@ -759,14 +897,18 @@
           "h": 800,
           "l": "UklGRkAAAABXRUJQVlA4IDQAAAAQAwCdASoOABEAPxFysFAsJqSisAgBgCIJaQAAercsCagA/u58IgAqYvfBqeTq8eyFAgAA"
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": 4000,
+      "o": 4000,
+      "k": 20
     },
     {
       "id": 27,
       "t": "Hollister Winter Jacket Styled",
       "d": "Куртка с милой вышитой птичкой снизу, имеет внутри что-то типо «барашка» и отлично согреет вас зимой. Красивый приталенный силуэт",
       "s": "S",
-      "p": 3500,
+      "p": 2800,
       "c": 1,
       "at": 1796124018,
       "m": 1580,
@@ -777,14 +919,18 @@
           "h": 800,
           "l": "UklGRnwAAABXRUJQVlA4IHAAAADwAwCdASoOABIAPxFysFAsJqSisAgBgCIJaQAAXuom4JwyimFUa4IAAP7r8Cz8UqqV9yQfzdwlPV9Sai/W5Iza8hIYfTQ53OS/ZDy7FCPeCUrTzTP+QmzwK92WR4v9cdh1huPqb316tMu/TeepvQAA"
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": 3500,
+      "o": 3500,
+      "k": 20
     },
     {
       "id": 26,
       "t": "Leather Avangard Shoes",
       "d": "новые\nсделаны из натуральной кожи, очень классный авангард силуэт в стиле рика и тп. кароче круто",
       "s": "41",
-      "p": 2500,
+      "p": 2000,
       "c": 4,
       "at": 1795893467,
       "m": 1575,
@@ -795,14 +941,18 @@
           "h": 800,
           "l": "UklGRjQAAABXRUJQVlA4ICgAAACwAgCdASoOABMAPxFysFAsJqSisAgBgCIJaQAAeyAA/u98S+j4M4AA"
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": 2500,
+      "o": 2500,
+      "k": 20
     },
     {
       "id": 25,
       "t": "Diesel Windbreaker",
       "d": "",
       "s": "M-L",
-      "p": 2500,
+      "p": 2000,
       "c": 1,
       "at": 1795382286,
       "m": 1559,
@@ -813,14 +963,18 @@
           "h": 800,
           "l": "UklGRmoAAABXRUJQVlA4IF4AAABwAwCdASoOABMAPxFysFAsJqSisAgBgCIJZQDImCBjzghmO2AA/ujpf3/ITEcVKsg6B+nwwB/6hyNPGl/VvQCFc1IP9b5Nf9/vNMMt4VHxeFfrTu9MLmFvB/er0QAA"
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": 2500,
+      "o": 2500,
+      "k": 20
     },
     {
       "id": 24,
       "t": "Tommy Hilfiger Alaska Jacket",
       "d": "Очень крутая, красивая расцветка, оригинал",
       "s": "L",
-      "p": 8000,
+      "p": 6400,
       "c": 1,
       "at": 1795382285,
       "m": 1556,
@@ -831,14 +985,18 @@
           "h": 800,
           "l": "UklGRlAAAABXRUJQVlA4IEQAAABQAwCdASoOABMAPxFysFAsJqSisAgBgCIJZQAAV/5nFTbcAAD+6/81HcOR+QsEJ3bLD/c1fhKmkCnp1S9NmHhsrefwAA=="
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": 8000,
+      "o": 8000,
+      "k": 20
     },
     {
       "id": 23,
       "t": "True Religion Hoodie",
       "d": "рисунок из приятного материала, очень хороший милитари худак, идеал база. Состояние нового, оригинал",
       "s": "L",
-      "p": 4500,
+      "p": 3600,
       "c": 2,
       "at": 1794772717,
       "m": 1531,
@@ -849,14 +1007,18 @@
           "h": 800,
           "l": "UklGRkgAAABXRUJQVlA4IDwAAABwAwCdASoOABMAPxFysVCsJqSisAgBgCIJZQAAW/DBUhRcNAAA/uvr3S7ckpE0en+XWmPnlwW2/5EUAAA="
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": 4500,
+      "o": 4500,
+      "k": 20
     },
     {
       "id": 22,
       "t": "Striped Hat",
       "d": "",
       "s": "",
-      "p": 1500,
+      "p": 1200,
       "c": 6,
       "at": 1794505495,
       "m": 1504,
@@ -867,14 +1029,18 @@
           "h": 800,
           "l": "UklGRj4AAABXRUJQVlA4IDIAAADQAQCdASoOAA4ABABoJaQAAueJHW0l8AD+8rFe/XNIOhdpPGfPO2fnrPq7Drg6yAAAAA=="
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": 1500,
+      "o": 1500,
+      "k": 20
     },
     {
       "id": 21,
       "t": "Dolce & Gabbana Jacket",
       "d": "Просто великолепный пуховик от дг. Имеет легкую кроп посадку, идеально подстроится под вас. Теплый, но при этом в носке легкий и идеально дутый. Превосходный вариант на эту зиму.",
       "s": "M",
-      "p": 13000,
+      "p": 10400,
       "c": 1,
       "at": 1794416908,
       "m": 1500,
@@ -891,14 +1057,18 @@
           "h": 800,
           "l": "UklGRk4AAABXRUJQVlA4IEIAAABQAwCdASoOABMAPxFysVAsJqSisAgBgCIJaQAAQzHP1G0qUAD+6/6CUSkPBqFuCoVs1W0az0lskJEvOEtPsIAAAAA="
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": 13000,
+      "o": 13000,
+      "k": 20
     },
     {
       "id": 20,
       "t": "Versace Windbreaker",
       "d": "Очень классная базовая ветровка от версаче, брендированая фурнитура, приятное сочетание цветов. Оригинал",
       "s": "M-L",
-      "p": 6000,
+      "p": 4800,
       "c": 1,
       "at": 1794416908,
       "m": 1499,
@@ -909,14 +1079,18 @@
           "h": 800,
           "l": "UklGRmoAAABXRUJQVlA4IF4AAADQAwCdASoOABMAPxFysFAsJqSisAgBgCIJaQAASrF2rPs0iDZ8nVgA/u6fDkb9tLpoI2V7EqYDvSHCltAprMWRWamlxTxh8UYAiBlxdZZHBiPiW0g6UX8q7/VzQAAA"
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": 6000,
+      "o": 6000,
+      "k": 20
     },
     {
       "id": 19,
       "t": "Alpha Industries CWU 45 Bomber",
       "d": "perfect condition",
       "s": "M-L",
-      "p": 10000,
+      "p": 8000,
       "c": 1,
       "at": 1794306559,
       "m": 1493,
@@ -927,14 +1101,18 @@
           "h": 800,
           "l": "UklGRi4AAABXRUJQVlA4ICIAAAAwAQCdASoOABAABABoJaQAA3AA/vEPtTERUDfl7iL8AwAA"
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": 10000,
+      "o": 10000,
+      "k": 20
     },
     {
       "id": 18,
       "t": "Multipocket Jacket",
       "d": "Классическая черная куртка с акцентным вельветовым воротником",
       "s": "L",
-      "p": 3000,
+      "p": 2400,
       "c": 1,
       "at": 1793556801,
       "m": 1483,
@@ -945,14 +1123,18 @@
           "h": 800,
           "l": "UklGRjQAAABXRUJQVlA4ICgAAACwAgCdASoOABIAPxFysFAsJqSisAgBgCIJaQAAeyAA/u+/cx4I3gAA"
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": 3000,
+      "o": 3000,
+      "k": 20
     },
     {
       "id": 17,
       "t": "Marlboro Classics Jacket",
       "d": "Невероятно красивая куртка т мальборо. итальянские премиум материалы , итальянская фурнитура “zip” , брендированая фурнитура.\nесть съемный подклад на зипах. рекомендую всей душой эту вещь",
       "s": "L",
-      "p": 6000,
+      "p": 4800,
       "c": 1,
       "at": 1793556801,
       "m": 1481,
@@ -969,14 +1151,18 @@
           "h": 800,
           "l": "UklGRlIAAABXRUJQVlA4IEYAAACQAwCdASoOABUAPxF0slCsJqSisAgBgCIJaQAAXdPfHDcAZFnAAP7uk5gE8lWJipy0HJHOOx+OqN+26X78r1f3SckwAAAA"
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": 6000,
+      "o": 6000,
+      "k": 20
     },
     {
       "id": 16,
       "t": "YSL Vintage Coat",
       "d": "винтажное оригинальное пальто сан ларан. люксовые материалы, проживет долго. ориентировочно 2000 годов.",
       "s": "XL-XXL",
-      "p": 15000,
+      "p": 12000,
       "c": 1,
       "at": 1793305506,
       "m": 1475,
@@ -987,14 +1173,18 @@
           "h": 800,
           "l": "UklGRlAAAABXRUJQVlA4IEQAAABQAwCdASoOABMAPxFysVAsJqSisAgBgCIJQBfnBDo7io7NoAD+69xIU+0mCoqvJxkTzOKa1yvBwc7tmao+bwLCFwAAAA=="
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": 15000,
+      "o": 15000,
+      "k": 20
     },
     {
       "id": 15,
       "t": "Куртка аляска чилл",
       "d": "можно сделать приталенной, капюшон снимается. везде фурнитура укк\nцвет в жизни не такой вырвиглазный",
       "s": "M",
-      "p": 5000,
+      "p": 4000,
       "c": 1,
       "at": 1793216991,
       "m": 1464,
@@ -1005,14 +1195,18 @@
           "h": 800,
           "l": "UklGRlYAAABXRUJQVlA4IEoAAABwAwCdASoOABMAPxFysFAsJqSisAgBgCIJbAAASo5P+TAflJAA/u6hjz2n5wX/b4ePXmyvgPruHK1STG/vieNcvOXzOWPgjAAAAA=="
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": 5000,
+      "o": 5000,
+      "k": 20
     },
     {
       "id": 14,
       "t": "Клевые джинсы",
       "d": "",
       "s": "",
-      "p": 1500,
+      "p": 1200,
       "c": 3,
       "at": 1793216991,
       "m": 1458,
@@ -1023,14 +1217,18 @@
           "h": 800,
           "l": "UklGRkYAAABXRUJQVlA4IDoAAAAwAwCdASoOABMAPxFysVCsJqSisAgBgCIJZwAASrMCPw4AAP7uoTBJJ0o42sbP1xfPrW+0O3ce0sAA"
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": 1500,
+      "o": 1500,
+      "k": 20
     },
     {
       "id": 13,
       "t": "Тишка «Баба облизывает кинжал»",
       "d": "круто\nновая",
       "s": "S-M",
-      "p": 2000,
+      "p": 1600,
       "c": 5,
       "at": 1792614235,
       "m": 1450,
@@ -1041,14 +1239,18 @@
           "h": 800,
           "l": "UklGRoAAAABXRUJQVlA4IHQAAAAwBACdASoOABMAPxFwsFAsJiSisAgBgCIJaQAD5Gndfw0hqtJTSHcfBAAA/u6hPh1SBZet6Lzc801VoOYWgmCo7UnwDGoapNZgmQfV+aq0GHslpQ63wJp7JBYu+cvby3xfw3HxNiR4qs7W/Lfkbc8vq7AAAA=="
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": 2000,
+      "o": 2000,
+      "k": 20
     },
     {
       "id": 12,
       "t": "Худи с гербом",
       "d": "какая то ху*тень но оч красивая вещь",
       "s": "L",
-      "p": 3500,
+      "p": 2800,
       "c": 2,
       "at": 1792614234,
       "m": 1441,
@@ -1065,14 +1267,18 @@
           "h": 800,
           "l": "UklGRloAAABXRUJQVlA4IE4AAABQAwCdASoOABMAPxFysFAsJqSisAgBgCIJaQAAW9ps+J5lGAD+6MPbtS87BreG3DUKh+LZado4nDvVoOn//9g1U3x5pitIDn6cozggAAA="
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": 3500,
+      "o": 3500,
+      "k": 20
     },
     {
       "id": 11,
       "t": "Saint Laurent Хайтопы",
       "d": "очень крутые, комбинация различных материалов. оригинал\n26.5 см",
       "s": "41-42",
-      "p": 13000,
+      "p": 10400,
       "c": 4,
       "at": 1792437280,
       "m": 1439,
@@ -1083,14 +1289,18 @@
           "h": 723,
           "l": "UklGRiwAAABXRUJQVlA4ICAAAABwAQCdASoOAA0ABABoJaWZAAGIAAD+8aEF3SjrfbiAAA=="
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": 13000,
+      "o": 13000,
+      "k": 20
     },
     {
       "id": 10,
       "t": "Худи Superman 2012",
       "d": "клевый оверсайз фит, хороший принт и материал. очень рекомендую. мерч 2012 года",
       "s": "M-L",
-      "p": 3500,
+      "p": 2800,
       "c": 2,
       "at": 1792358197,
       "m": 1427,
@@ -1107,14 +1317,18 @@
           "h": 800,
           "l": "UklGRlwAAABXRUJQVlA4IFAAAADQAwCdASoOABIAPxFwsFAsJiSisAgBgCIJYwCsMoADTp59Mzlm4AAA/unVV6HFTZRrMp1eSFaijsdLFqODfvP560zYQaPmsqMe60vhA/+AAA=="
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": 3500,
+      "o": 3500,
+      "k": 20
     },
     {
       "id": 9,
       "t": "Винтажная сумочка Billabong",
       "d": "",
       "s": "",
-      "p": 3000,
+      "p": 2400,
       "c": 6,
       "at": 1791840987,
       "m": 1385,
@@ -1131,14 +1345,18 @@
           "h": 800,
           "l": "UklGRm4AAABXRUJQVlA4IGIAAACwAwCdASoOABIAPxFysFAsJqSisAgBgCIJQBllgxsJQBHwShB4AAD+7qFgUVnFM9MNvtlLhWpY999RLwVGl55bfRcMDfo3C32jrPOFcA+oh4+twRaG+o7jYX0tpYc4VIAAAA=="
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": 3000,
+      "o": 3000,
+      "k": 20
     },
     {
       "id": 8,
       "t": "True Religion Studded OG",
       "d": "Превосходные староделы от тр. кучу заводских шипов. все круто",
       "s": "L-XL",
-      "p": 9000,
+      "p": 7200,
       "c": 3,
       "at": 1791222316,
       "m": 1361,
@@ -1155,14 +1373,18 @@
           "h": 800,
           "l": "UklGRkYAAABXRUJQVlA4IDoAAACQAwCdASoOABIAPxFysFAsJqSisAgBgCIJaQAAW45aPvr+ES4wAP7QGdkmBAxb2Fmq+wvX9lqMCAAA"
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": 9000,
+      "o": 9000,
+      "k": 20
     },
     {
       "id": 7,
       "t": "Боты Airstep",
       "d": "оч крутые, двойной язычок, кожаные ремешки и стальная фурнитура. невероятно красивые",
       "s": "36",
-      "p": 6500,
+      "p": 5200,
       "c": 4,
       "at": 1790752005,
       "m": 1345,
@@ -1173,14 +1395,18 @@
           "h": 777,
           "l": "UklGRmQAAABXRUJQVlA4IFgAAADwAQCdASoOAA4ABABoJZQCw7EUnMaGfvAA/t4hvfQYAbvLJAIYY700QmWLs1qlldwh3t7Rd0dW4qaVkpoqgxN/0ylfffZgwHMXg3FkhIE9loYf3o0GuAAA"
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": 6500,
+      "o": 6500,
+      "k": 20
     },
     {
       "id": 6,
       "t": "adidas x Goodyear",
       "d": "оч круто выглядят, достаточно мощные, прямиком из 2005 года, редчайшая коллаба\nна ебее 100-150$\n27.3 см",
       "s": "42-43",
-      "p": 6000,
+      "p": 4800,
       "c": 4,
       "at": 1790752005,
       "m": 1342,
@@ -1191,14 +1417,18 @@
           "h": 701,
           "l": "UklGRlwAAABXRUJQVlA4IFAAAABQAgCdASoOAAwABABoJaQAD4owNkE7l3LaoAAA/vSd7bqIujqiNj9MmiS0hPLDKVyo8d91+Q6IkfWQlDryOhCOz2UhYr44ULFFcfSTtcAAAA=="
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": 6000,
+      "o": 6000,
+      "k": 20
     },
     {
       "id": 5,
       "t": "C.P. Company Cargo",
       "d": "крутой цвет, топово фитуют.",
       "s": "",
-      "p": 11000,
+      "p": 8800,
       "c": 3,
       "at": 1790752005,
       "m": 1337,
@@ -1209,14 +1439,18 @@
           "h": 800,
           "l": "UklGRl4AAABXRUJQVlA4IFIAAADQAwCdASoOABMAPxFysVAsJqSisAgBgCIJZQAAUzqT7ibcaWdcgGAA/u6eXbQAUsRveQLgwQ2RAXSnFc2FV9Z/mFff00Y//CMosqdj4WDHmAAA"
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": 11000,
+      "o": 11000,
+      "k": 20
     },
     {
       "id": 4,
       "t": "True Religion Billy",
       "d": "",
       "s": "",
-      "p": 6500,
+      "p": 5200,
       "c": 3,
       "at": 1789573899,
       "m": 1265,
@@ -1233,14 +1467,18 @@
           "h": 800,
           "l": "UklGRlQAAABXRUJQVlA4IEgAAACwAwCdASoOABMAPxFyslAsJqSisAgBgCIJYwC7AB6O4MOudU+zYAD+7qE9j/DD4C5zjcbEnnvWDoHpwi1XOwsaMqYvrC+gwAA="
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": 6500,
+      "o": 6500,
+      "k": 20
     },
     {
       "id": 3,
       "t": "Amiri Hoodie",
       "d": "",
       "s": "M-L",
-      "p": 15000,
+      "p": 12000,
       "c": 2,
       "at": 1788214809,
       "m": 1111,
@@ -1251,14 +1489,18 @@
           "h": 800,
           "l": "UklGRlQAAABXRUJQVlA4IEgAAABQAwCdASoOABMAPxFysFCsJqSisAgBgCIJZQAASrob8PdqgAD+8N76KrmGRqug9tpijPB/b59OwfYBP/4mhKz3i8RKKnddgAA="
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": 15000,
+      "o": 15000,
+      "k": 20
     },
     {
       "id": 2,
       "t": "Radiation Hazard Hoodie",
       "d": "нигде не найдете такое, максимально редкая вещь. на груди вышивка на кириллице «опасных грузов». длинные шнурки. максимально интересная и жесткая вещь. думаю что это какой то нн дизайнер)). очень рекомендую",
       "s": "M",
-      "p": 7000,
+      "p": 5600,
       "c": 2,
       "at": 1784794151,
       "m": 988,
@@ -1275,14 +1517,18 @@
           "h": 800,
           "l": "UklGRjgAAABXRUJQVlA4ICwAAACwAgCdASoOABMAPxFysFCsJqSisAgBgCIJaQAAeyAA/u96V2UZWYWmjQAAAA=="
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": 7000,
+      "o": 7000,
+      "k": 20
     },
     {
       "id": 1,
       "t": "Nike Tabi Rift",
       "d": "не хочу комментировать, буду гонять в таких летом, идеальная пара на теплую погоду, интересный вид и актуальный силуэт\n25.5 см",
       "s": "40-42",
-      "p": 7000,
+      "p": 5600,
       "c": 4,
       "at": 1768339969,
       "m": 423,
@@ -1293,7 +1539,17 @@
           "h": 800,
           "l": "UklGRlwAAABXRUJQVlA4IFAAAABwAwCdASoOABIAPxFysFAsJqSmsAgBgCIJaQAAW9v/X6bTacAA/tMQ/p0HXCWw9WAft2eJ2j+ruzLE9eb19dLY8BpuCO2MtZ4WvuWtD4AAAA=="
         }
-      ]
+      ],
+      "ik": 0,
+      "bp": 7000,
+      "o": 7000,
+      "k": 20
     }
-  ]
+  ],
+  "set": {
+    "discount": {
+      "enabled": true,
+      "percent": 20
+    }
+  }
 }
