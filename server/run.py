@@ -305,7 +305,7 @@ class TelegramBot:
     def reply_markup(self) -> dict[str, Any]:
         rows: list[list[dict[str, Any]]] = []
         if WEB_APP_URL:
-            rows.append([{"text": "Открыть мини-приложение", "web_app": {"url": WEB_APP_URL}}])
+            rows.append([{"text": "🛍 Открыть каталог", "web_app": {"url": WEB_APP_URL}}])
         rows.append([{"text": "Канал", "url": CHANNEL_URL}, {"text": "Отзывы", "url": REVIEWS_URL}])
         rows.append([{"text": "Часто задаваемые вопросы", "callback_data": "faq"}])
         return {"inline_keyboard": rows}
@@ -348,7 +348,7 @@ class TelegramBot:
             payload["reply_markup"] = reply_markup
         self.call("sendMessage", payload)
 
-    def edit_panel(self, message: dict[str, Any], text: str, rows: list[list[dict[str, str]]]) -> None:
+    def edit_panel(self, message: dict[str, Any], text: str, rows: list[list[dict[str, Any]]]) -> None:
         self.call("editMessageText", {
             "chat_id": message["chat"]["id"],
             "message_id": message["message_id"],
@@ -361,7 +361,7 @@ class TelegramBot:
             if panel_chat_id == chat_id:
                 self.admin_panels[user_id] = (chat_id, message_id)
 
-    def admin_prompt(self, chat_id: int, user_id: int, text: str, rows: list[list[dict[str, str]]] | None = None) -> None:
+    def admin_prompt(self, chat_id: int, user_id: int, text: str, rows: list[list[dict[str, Any]]] | None = None) -> None:
         panel = self.admin_panels.get(user_id)
         if panel and panel[0] == chat_id:
             self.call("editMessageText", {
@@ -395,11 +395,15 @@ class TelegramBot:
         owner_id = user_id if user_id is not None else int(message["chat"]["id"])
         self.admin_states.pop(owner_id, None)
         self.admin_panels[owner_id] = (int(message["chat"]["id"]), int(message["message_id"]))
+        first_row: list[dict[str, Any]] = [self.button("➕ Добавить вещь", "adm:add")]
+        if WEB_APP_URL:
+            first_row.append({"text": "🛍 Открыть каталог", "web_app": {"url": WEB_APP_URL}})
         self.edit_panel(message, "🛠 Админ-панель\n\nЧто нужно сделать?", [
-            [self.button("➕ Добавить вещь", "adm:add")],
+            first_row,
             [self.button("✏️ Редактировать / удалить товар", "adm:list:0")],
             [self.button("🗂 Категории", "adm:cats")],
             [self.button("🏷 Общая скидка", "adm:global")],
+            [self.button("🧹 Удалить все товары", "adm:deleteall")],
         ])
 
     def admin_items(self, message: dict[str, Any], page: int = 0) -> None:
@@ -525,7 +529,7 @@ class TelegramBot:
         if any(word in name for word in ("обув", "кроссов", "ботин", "кед")):
             return [("insole", "Длина стельки")]
         if any(word in name for word in ("куртк", "худи", "кофт", "футбол", "лонгслив", "свит", "верх")):
-            return [("length", "Длина"), ("width", "Ширина"), ("sleeve", "Рукав от плеча/горла")]
+            return [("length", "Длина"), ("width", "Ширина"), ("sleeve", "Рукав")]
         return []
 
     def store_telegram_photo(self, file_id: str, item_id: int) -> str:
@@ -808,6 +812,8 @@ class TelegramBot:
         if user_id == ADMIN_TG_ID and self.handle_admin_photo(message, chat_id, user_id):
             self.delete_admin_input(chat_id, int(message["message_id"]))
             return
+        if user_id == ADMIN_TG_ID and text.split(maxsplit=1)[0].split("@", 1)[0].lower() == "/admin":
+            self.admin_states.pop(user_id, None)
         if user_id == ADMIN_TG_ID and self.admin_states.get(user_id) and (text or message.get("photo")):
             self.delete_admin_input(chat_id, int(message["message_id"]))
             if text:
@@ -829,12 +835,16 @@ class TelegramBot:
                 if previous and previous[0] == chat_id:
                     self.delete_admin_input(chat_id, previous[1])
                 catalog = load_catalog_from_github()
+                first_row: list[dict[str, Any]] = [self.button("➕ Добавить вещь", "adm:add")]
+                if WEB_APP_URL:
+                    first_row.append({"text": "🛍 Открыть каталог", "web_app": {"url": WEB_APP_URL}})
                 result = self.call("sendMessage", {"chat_id": chat_id, "text": f"🛠 Админ-панель\nВ каталоге {len(catalog['items'])} товаров.", "reply_markup": {
                     "inline_keyboard": [
-                        [self.button("➕ Добавить вещь", "adm:add")],
+                        first_row,
                         [self.button("✏️ Редактировать / удалить товар", "adm:list:0")],
                         [self.button("🗂 Категории", "adm:cats")],
                         [self.button("🏷 Общая скидка", "adm:global")],
+                        [self.button("🧹 Удалить все товары", "adm:deleteall")],
                     ]
                 }})
                 if result.get("ok"):
@@ -911,6 +921,7 @@ class TelegramBot:
                 display = f"−{amount} ₽" if sale.get("type") == "amount" else f"{percent}%"
                 self.edit_panel(message, f"🏷 Общая скидка\nСейчас: {'включена' if enabled else 'выключена'} · {display if enabled else 'нет'}", [
                     [self.button("−500 ₽ на всё", "adm:global:fixed500")],
+                    [self.button("−1000 ₽ на всё", "adm:global:fixed1000")],
                     [self.button("Установить процент", "adm:global:percent")],
                     [self.button("Выключить скидку", "adm:global:off")],
                     [self.button("← Админка", "adm:home")],
@@ -925,6 +936,13 @@ class TelegramBot:
                 catalog = load_catalog_from_github()
                 self.set_global_amount_discount(catalog, 500)
                 self.save_admin_catalog(chat_id, catalog, "Скидка 500 ₽ применена ко всем товарам.", user_id)
+            except (RuntimeError, OSError, ValueError, TypeError) as error:
+                self.admin_prompt(chat_id, user_id, f"Не удалось применить скидку: {error}")
+        elif data == "adm:global:fixed1000":
+            try:
+                catalog = load_catalog_from_github()
+                self.set_global_amount_discount(catalog, 1000)
+                self.save_admin_catalog(chat_id, catalog, "Скидка 1000 ₽ применена ко всем товарам.", user_id)
             except (RuntimeError, OSError, ValueError, TypeError) as error:
                 self.admin_prompt(chat_id, user_id, f"Не удалось применить скидку: {error}")
         elif data == "adm:global:off":
@@ -968,7 +986,7 @@ class TelegramBot:
                     "half": "Отправьте полуобхват или «-», чтобы удалить замер.",
                     "length": "Отправьте длину в см или «-», чтобы удалить замер.",
                     "width": "Отправьте ширину в см или «-», чтобы удалить замер.",
-                    "sleeve": "Отправьте длину рукава от плеча/горла в см или «-», чтобы удалить замер.",
+                    "sleeve": "Отправьте длину рукава в см или «-», чтобы удалить замер.",
                     "insole": "Отправьте длину стельки в см или «-», чтобы удалить замер.",
                     "rise": "Отправьте выход/посадку или «-», чтобы удалить замер.",
                 }
@@ -1032,6 +1050,23 @@ class TelegramBot:
                 self.save_admin_catalog(chat_id, catalog, f"Товар ID {item_id} удалён.", user_id)
             except (RuntimeError, OSError, ValueError, TypeError) as error:
                 self.admin_prompt(chat_id, user_id, f"Не удалось удалить товар: {error}")
+        elif data == "adm:deleteall":
+            try:
+                catalog = load_catalog_from_github()
+                count = len(catalog["items"])
+                self.edit_panel(message, f"Удалить все {count} товаров? Категории останутся без изменений. Это действие нельзя отменить.", [
+                    [self.button("Да, удалить все товары", "adm:deleteallyes"), self.button("Отмена", "adm:home")],
+                ])
+            except (RuntimeError, OSError) as error:
+                self.admin_prompt(chat_id, user_id, f"Не удалось загрузить каталог: {error}")
+        elif data == "adm:deleteallyes":
+            try:
+                catalog = load_catalog_from_github()
+                count = len(catalog["items"])
+                catalog["items"] = []
+                self.save_admin_catalog(chat_id, catalog, f"Удалено товаров: {count}. Категории сохранены.", user_id)
+            except (RuntimeError, OSError, ValueError, TypeError) as error:
+                self.admin_prompt(chat_id, user_id, f"Не удалось удалить товары: {error}")
         elif data.startswith("adm:cat:"):
             category_id = int(data.rsplit(":", 1)[1])
             try:

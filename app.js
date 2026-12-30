@@ -118,7 +118,7 @@
     const values = isShoes
       ? [['Длина стельки', measurements.insole ?? measurements.length]]
       : isTop
-        ? [['Длина', measurements.length], ['Ширина', measurements.width ?? measurements.half], ['Рукав от плеча/горла', measurements.sleeve]]
+        ? [['Длина', measurements.length], ['Ширина', measurements.width ?? measurements.half], ['Рукав', measurements.sleeve]]
         : [['Полуобхват', measurements.half], ['Длина', measurements.length], ['Выход', measurements.rise]];
     const shown = values.filter(([, value]) => value !== undefined && value !== null && String(value).trim() !== '');
     return shown.length ? `<div class="measurements">${shown.map(([label, value]) => `<div class="measure-card"><span>${label}</span><strong>${esc(value)} см</strong></div>`).join('')}</div>` : '';
