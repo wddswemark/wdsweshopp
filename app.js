@@ -240,7 +240,10 @@
   $('#sellerBtn').addEventListener('click', () => {
     if (!detailItem) return;
     const text = `Привет! Хочу купить: ${detailItem.t}, размер ${detailItem.s || 'не указан'}, ${money(currentPrice(detailItem))}`;
-    window.location.href = `tg://user?id=7906677689&text=${encodeURIComponent(text)}`;
+    const url = `https://t.me/dblbumper?text=${encodeURIComponent(text)}`;
+    const telegram = window.Telegram?.WebApp;
+    if (telegram?.openTelegramLink) telegram.openTelegramLink(url);
+    else window.location.href = url;
   });
   detailFav.addEventListener('click', () => { if (!detailItem) return; const next = readFavs(); const id = Number(detailItem.id); next.has(id) ? next.delete(id) : next.add(id); writeFavs(next); detailFav.classList.toggle('on', next.has(id)); detailFav.setAttribute('aria-label', next.has(id) ? 'Убрать из избранного' : 'Добавить в избранное'); drawCards(); });
   document.addEventListener('keydown', (e) => {

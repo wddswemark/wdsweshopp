@@ -247,6 +247,11 @@ class StoreHandler(BaseHTTPRequestHandler):
         except OSError as error:
             send_json(self, {"error": str(error)}, 500)
 
+
+class TelegramPollingConflict(RuntimeError):
+    pass
+
+
 class TelegramBot:
     def __init__(self, token: str, stop_event: threading.Event) -> None:
         self.token = token
@@ -282,8 +287,16 @@ class TelegramBot:
             data = b"".join(parts)
             headers = {"Content-Type": f"multipart/form-data; boundary={boundary}"}
         request = Request(self.api_root + method, data=data, headers=headers)
-        with urlopen(request, timeout=40) as response:
-            return json.loads(response.read().decode("utf-8"))
+        try:
+            with urlopen(request, timeout=40) as response:
+                return json.loads(response.read().decode("utf-8"))
+        except urllib.error.HTTPError as error:
+            if method == "getUpdates" and error.code == 409:
+                raise TelegramPollingConflict(
+                    "Telegram polling остановлен: другой процесс уже получает getUpdates "
+                    "или для бота включён webhook. Оставьте один экземпляр run.py и проверьте webhook."
+                ) from None
+            raise
 
     def reply_markup(self) -> dict[str, Any]:
         rows: list[list[dict[str, Any]]] = []
@@ -462,6 +475,9 @@ class TelegramBot:
                 for update in response.get("result", []):
                     self.offset = int(update["update_id"]) + 1
                     self.handle(update)
+            except TelegramPollingConflict as error:
+                print(error, file=sys.stderr)
+                return
             except Exception as error:  # сеть может временно пропасть
                 print(f"Telegram: {error}")
                 self.stop_event.wait(4)
