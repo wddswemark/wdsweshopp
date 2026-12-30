@@ -50,7 +50,7 @@ body.gl .intro.exit:not(.go){opacity:1;visibility:visible}
 <body>
 <div class="intro" id="intro" aria-hidden="true"><div class="intro-stage"><div class="intro-mark">Забвение</div></div></div><canvas id="snow" class="snow-canvas" aria-hidden="true"></canvas>
 <main class="page">
-<header class="hero"><h1 class="logo" id="logo" data-text="Забвение">Забвение</h1></header>
+<header class="hero"><h1 class="logo" id="logo" data-text="Забвение">Забвение</h1><button class="faq-trigger" id="faqOpen" type="button" aria-label="Часто задаваемые вопросы" aria-haspopup="dialog" aria-expanded="false">?</button></header>
 <nav class="toolbar"><div id="filters" class="filters" aria-label="Категории"></div><button id="syncOpen" class="tune" type="button" aria-label="Локальный каталог"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M8 14v6"/></svg></button></nav>
 <section id="grid" class="grid"></section><div id="empty" class="empty" hidden>Каталог пуст.</div>
 <nav class="bottom"><button class="tab active"><svg viewBox="0 0 24 24"><path d="M4 19h16M6 17V8l6-4 6 4v9M9 17v-5h6v5"/></svg>Наличие</button><button class="tab" id="favTab"><svg viewBox="0 0 24 24"><path d="M20.8 8.6c0 5.2-8.8 10.1-8.8 10.1S3.2 13.8 3.2 8.6A4.6 4.6 0 0 1 12 6.4a4.6 4.6 0 0 1 8.8 2.2Z"/></svg>Избранное</button></nav>
@@ -130,6 +130,40 @@ setTimeout(()=>{mount();flash=1;vy=.07},3000);
 document.fonts.load('200px "Deutsch Gothic"','Забвение').then(start,start);
 })();
 </script>
+<div class="faq-overlay" id="faqOverlay" hidden>
+  <button class="faq-backdrop" type="button" tabindex="-1" aria-label="Закрыть FAQ"></button>
+  <section class="faq-card" role="dialog" aria-modal="true" aria-labelledby="faqTitle" tabindex="-1">
+    <button class="faq-close" id="faqClose" type="button" aria-label="Закрыть">×</button>
+    <p class="faq-eyebrow">Информация</p>
+    <h2 id="faqTitle">Часто задаваемые вопросы</h2>
+    <div class="faq-content">
+      <article><h3>Где находятся вещи?</h3><p>Я физически нахожусь в Воронеже, поэтому самовывоз и отправка происходят из Воронежа. Под заказ не вожу: все вещи, которые есть в канале, — у меня на руках.</p></article>
+      <article><h3>Как происходит покупка и доставка?</h3><p>Я продаю вещи исключительно по предоплате. Доставка осуществляется через объявление на Авито (или напрямую по просьбе покупателя), отправляю всеми транспортными компаниями.</p></article>
+      <article><h3>Как работает бронь?</h3><p>Бронь — 20% от стоимости вещи, сроки оговариваются лично. Обычно для вещей дешевле 3000 ₽ срок до 3 дней, а для вещей дороже 3000 ₽ — не более недели. Залог в размере 20% входит в стоимость вещи и не возвращается при невыкупе.</p></article>
+      <article><h3>Размеры и возврат</h3><p>Размер всех вещей единый. Пишется через тире, потому что подходит на оба размера. Сверяйте замеры в карточке, возврата нет.</p></article>
+    </div>
+  </section>
+</div>
+<style>
+.faq-trigger{position:absolute;z-index:3;top:max(14px,env(safe-area-inset-top));right:14px;width:38px;height:38px;display:grid;place-items:center;border:1px solid #ffffff36;border-radius:50%;background:linear-gradient(145deg,#ffffff22,#0b0d0eaa);box-shadow:inset 0 1px 0 #ffffff28,0 5px 18px #0009;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);font:600 19px/1 'Barlow Condensed',sans-serif;color:#f0f2f2;transition:transform .25s var(--ease),background .25s,border-color .25s}
+.faq-trigger:hover{transform:translateY(-1px) scale(1.05);background:#ffffff24;border-color:#ffffff72}
+.faq-overlay{position:fixed;z-index:80;inset:0;display:grid;place-items:center;padding:18px;background:#0000;transition:background .28s ease}
+.faq-overlay[hidden]{display:none}
+.faq-overlay.open{background:#000c;backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
+.faq-backdrop{position:absolute;inset:0;width:100%;height:100%;cursor:default}
+.faq-card{position:relative;z-index:1;width:min(560px,100%);max-height:min(82svh,720px);overflow:auto;padding:25px 22px 22px;border:1px solid #ffffff29;border-radius:18px;background:linear-gradient(145deg,#14191b,#090b0c 55%,#0d1011);box-shadow:inset 0 1px 0 #ffffff15,0 24px 80px #000c;opacity:0;transform:translateY(16px) scale(.97);transition:opacity .28s ease,transform .38s var(--ease);overscroll-behavior:contain}
+.faq-overlay.open .faq-card{opacity:1;transform:none}
+.faq-close{position:absolute;top:11px;right:13px;width:34px;height:34px;border:1px solid #ffffff20;border-radius:50%;color:#aab3b7;font:300 26px/1 Manrope,sans-serif}
+.faq-close:hover{color:#fff;background:#ffffff12}
+.faq-eyebrow{margin:0 0 5px;color:#8d999d;font:600 10px/1 'Barlow Condensed',sans-serif;letter-spacing:.25em;text-transform:uppercase}
+.faq-card h2{max-width:calc(100% - 32px);margin:0 0 17px;font:600 clamp(25px,7vw,32px)/1.05 'Barlow Condensed',sans-serif;letter-spacing:.01em}
+.faq-content{display:grid;gap:0}
+.faq-content article{padding:13px 0;border-top:1px solid #ffffff12}
+.faq-content h3{margin:0 0 5px;color:#e5e9ea;font:600 17px/1.15 'Barlow Condensed',sans-serif}
+.faq-content p{margin:0;color:#aab3b7;font:400 12px/1.65 Manrope,system-ui,sans-serif}
+@media(max-width:420px){.faq-card{padding:22px 17px 18px;border-radius:16px}.faq-trigger{right:12px;width:35px;height:35px}}
+@media(prefers-reduced-motion:reduce){.faq-overlay,.faq-card,.faq-trigger{transition:none}}
+</style>
 <script src="https://telegram.org/js/telegram-web-app.js"></script><script src="./config.js"></script><script src="./app.js" defer></script>
 </body></html>
 

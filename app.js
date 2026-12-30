@@ -133,6 +133,33 @@
   }
   $('#detailClose').addEventListener('click', closeDetail);
   detail.addEventListener('click', (e) => { if (e.target === detail) closeDetail(); });
+  const faqOverlay = $('#faqOverlay'), faqOpen = $('#faqOpen'), faqCard = $('.faq-card', faqOverlay);
+  let faqCloseTimer = 0;
+  function closeFaq() {
+    if (faqOverlay.hidden) return;
+    clearTimeout(faqCloseTimer);
+    faqOverlay.classList.remove('open');
+    faqOverlay.setAttribute('aria-hidden', 'true');
+    faqOpen.setAttribute('aria-expanded', 'false');
+    faqCloseTimer = setTimeout(() => { faqOverlay.hidden = true; faqOpen.focus(); }, 300);
+  }
+  faqOpen.addEventListener('click', () => {
+    clearTimeout(faqCloseTimer);
+    faqOverlay.hidden = false;
+    faqOverlay.setAttribute('aria-hidden', 'false');
+    faqOpen.setAttribute('aria-expanded', 'true');
+    requestAnimationFrame(() => { faqOverlay.classList.add('open'); faqCard.focus(); });
+  });
+  $('#faqClose').addEventListener('click', closeFaq);
+  $('.faq-backdrop', faqOverlay).addEventListener('click', closeFaq);
+  faqOverlay.addEventListener('click', (event) => { if (event.target === faqOverlay) closeFaq(); });
+  faqCard.addEventListener('keydown', (event) => {
+    if (event.key !== 'Tab') return;
+    const focusable = $$('button:not([disabled])', faqCard);
+    const first = focusable[0], last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+  });
   const detailCard = $('.detail-card', detail);
   (() => {
     let active = false, startX = 0, startY = 0, lastY = 0, startedOnGallery = false;
@@ -170,7 +197,11 @@
   detailFav.addEventListener('click', () => { if (!detailItem) return; const next = readFavs(); const id = Number(detailItem.id); next.has(id) ? next.delete(id) : next.add(id); writeFavs(next); detailFav.classList.toggle('on', next.has(id)); detailFav.setAttribute('aria-label', next.has(id) ? 'Убрать из избранного' : 'Добавить в избранное'); drawCards(); });
   detailShare.addEventListener('click', async () => { if (!detailItem) return; const text = `${detailItem.t} · ${money(detailItem.p)}\n${location.href.split('#')[0]}#item-${detailItem.id}`; try { if (navigator.share) await navigator.share({ title: detailItem.t, text, url: `${location.href.split('#')[0]}#item-${detailItem.id}` }); else if (navigator.clipboard) { await navigator.clipboard.writeText(text); showToast('Ссылка скопирована'); } } catch (e) { if (e?.name !== 'AbortError') showToast('Не получилось поделиться'); } });
   function showToast(message) { let toast = $('#toast'); if (!toast) { toast = document.createElement('div'); toast.id = 'toast'; document.body.appendChild(toast); } toast.textContent = message; toast.classList.add('show'); clearTimeout(showToast.timer); showToast.timer = setTimeout(() => toast.classList.remove('show'), 1800); }
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && detail.classList.contains('open')) closeDetail(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (!faqOverlay.hidden) closeFaq();
+    else if (detail.classList.contains('open')) closeDetail();
+  });
 
   function normalize(data) {
     if (!data || !Array.isArray(data.items)) throw new Error('Неверный формат catalog.json');
