@@ -14,25 +14,24 @@
 from __future__ import annotations
 
 import argparse
+import base64
 import hashlib
 import hmac
 import json
-import mimetypes
 import os
 import socket
 import sys
-import tempfile
 import threading
 import time
+import urllib.error
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
-from urllib.parse import parse_qsl, unquote, urlparse
+from urllib.parse import parse_qsl, urlparse
 from urllib.request import Request, urlopen
 
 
 ROOT = Path(__file__).resolve().parent.parent
-CATALOG_PATH = ROOT / "catalog.json"
 
 
 def load_env_file(path: Path) -> None:
@@ -67,6 +66,11 @@ BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip()
 WEB_APP_URL = os.getenv("WEB_APP_URL", "").strip()
 CHANNEL_URL = os.getenv("CHANNEL_URL", "https://t.me/wertisochat").strip()
 REVIEWS_URL = os.getenv("REVIEWS_URL", "https://t.me/wertisobot").strip()
+GITHUB_TOKEN = os.getenv("GITHUB_TOKEN", "").strip()
+GITHUB_OWNER = os.getenv("GITHUB_OWNER", "wddswemark").strip()
+GITHUB_REPO = os.getenv("GITHUB_REPO", "wdsweshopp").strip()
+GITHUB_BRANCH = os.getenv("GITHUB_BRANCH", "main").strip()
+CATALOG_LOCK = threading.Lock()
 if WEB_APP_URL.rstrip("/") == "https://your-domain.example":
     WEB_APP_URL = ""
 if CHANNEL_URL.rstrip("/") == "https://t.me/your_channel":
@@ -95,6 +99,53 @@ def validate_catalog(value: Any) -> dict[str, Any]:
     if "cats" in value and not isinstance(value["cats"], list):
         raise ValueError("cats должен быть массивом")
     return value
+
+
+def github_request(url: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
+    if not GITHUB_TOKEN:
+        raise RuntimeError("На VPS не задан GITHUB_TOKEN")
+    data = json.dumps(payload, ensure_ascii=False).encode("utf-8") if payload is not None else None
+    request = Request(
+        url,
+        data=data,
+        headers={
+            "Accept": "application/vnd.github+json",
+            "Authorization": f"Bearer {GITHUB_TOKEN}",
+            "X-GitHub-Api-Version": "2022-11-28",
+            "User-Agent": "zabvenie-mini-app",
+            **({"Content-Type": "application/json"} if data is not None else {}),
+        },
+        method="PUT" if data is not None else "GET",
+    )
+    try:
+        with urlopen(request, timeout=30) as response:
+            return json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as error:
+        if error.code in {401, 403}:
+            raise RuntimeError("GitHub отклонил токен или у него нет Contents: write") from None
+        if error.code == 404:
+            raise RuntimeError("Не найден репозиторий или файл catalog.json") from None
+        if error.code in {409, 422}:
+            raise RuntimeError("Каталог изменился одновременно; обновите страницу и повторите") from None
+        raise RuntimeError(f"GitHub API вернул HTTP {error.code}") from None
+
+
+def publish_catalog(payload: str) -> str:
+    if not GITHUB_TOKEN:
+        raise RuntimeError("На VPS не настроен GITHUB_TOKEN; каталог не опубликован")
+    endpoint = f"https://api.github.com/repos/{GITHUB_OWNER}/{GITHUB_REPO}/contents/catalog.json"
+    with CATALOG_LOCK:
+        current = github_request(f"{endpoint}?ref={GITHUB_BRANCH}")
+        result = github_request(
+            endpoint,
+            {
+                "message": "Update catalog from Telegram Mini App",
+                "content": base64.b64encode(payload.encode("utf-8")).decode("ascii"),
+                "sha": current["sha"],
+                "branch": GITHUB_BRANCH,
+            },
+        )
+        return result["commit"]["sha"]
 
 
 def telegram_user_from_init_data(init_data: str) -> tuple[int | None, str]:
@@ -141,6 +192,7 @@ class StoreHandler(BaseHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Origin", os.getenv("ALLOWED_ORIGIN", "https://wddswemark.github.io"))
         self.send_header("Access-Control-Allow-Headers", "content-type, x-telegram-init-data")
         self.send_header("Access-Control-Allow-Methods", "GET, PUT, OPTIONS")
+        self.send_header("Vary", "Origin")
         super().end_headers()
 
     def do_OPTIONS(self) -> None:
@@ -152,13 +204,7 @@ class StoreHandler(BaseHTTPRequestHandler):
         if path == "/api/health":
             send_json(self, {"ok": True, "service": "zabvenie-python"})
             return
-        if path == "/api/catalog":
-            try:
-                send_json(self, json.loads(CATALOG_PATH.read_text(encoding="utf-8")))
-            except (OSError, json.JSONDecodeError) as error:
-                send_json(self, {"error": str(error)}, 500)
-            return
-        self.serve_static(path)
+        send_json(self, {"error": "Not found"}, 404)
 
     def do_PUT(self) -> None:
         if urlparse(self.path).path != "/api/catalog":
@@ -174,45 +220,14 @@ class StoreHandler(BaseHTTPRequestHandler):
                 raise ValueError("Каталог больше 5 MB")
             catalog = validate_catalog(json.loads(self.rfile.read(length).decode("utf-8")))
             payload = json.dumps(catalog, ensure_ascii=False, indent=2) + "\n"
-            fd, temporary = tempfile.mkstemp(prefix="catalog-", suffix=".json", dir=ROOT)
-            try:
-                with os.fdopen(fd, "w", encoding="utf-8") as stream:
-                    stream.write(payload)
-                os.replace(temporary, CATALOG_PATH)
-            finally:
-                if os.path.exists(temporary):
-                    os.unlink(temporary)
-            send_json(self, {"ok": True, "items": len(catalog["items"])})
+            commit = publish_catalog(payload)
+            send_json(self, {"ok": True, "items": len(catalog["items"]), "commit": commit})
+        except RuntimeError as error:
+            send_json(self, {"error": str(error)}, 502)
         except (ValueError, json.JSONDecodeError, UnicodeDecodeError) as error:
             send_json(self, {"error": str(error)}, 400)
         except OSError as error:
             send_json(self, {"error": str(error)}, 500)
-
-    def serve_static(self, request_path: str) -> None:
-        relative = unquote(request_path.lstrip("/")) or "index.html"
-        target = (ROOT / relative).resolve()
-        try:
-            target.relative_to(ROOT)
-        except ValueError:
-            self.send_error(403)
-            return
-        if target.is_dir():
-            target = target / "index.html"
-        if not target.is_file():
-            self.send_error(404)
-            return
-        try:
-            payload = target.read_bytes()
-        except OSError:
-            self.send_error(404)
-            return
-        content_type = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
-        self.send_response(200)
-        self.send_header("Content-Type", content_type)
-        self.send_header("Content-Length", str(len(payload)))
-        self.end_headers()
-        self.wfile.write(payload)
-
 
 class TelegramBot:
     def __init__(self, token: str, stop_event: threading.Event) -> None:
@@ -288,6 +303,8 @@ def main() -> int:
     if not WEB_APP_URL:
         print("WEB_APP_URL не задан: кнопка Web App в боте выключена.")
         print("Для Telegram нужен публичный HTTPS-адрес, одного локального IP недостаточно.")
+    if not GITHUB_TOKEN:
+        print("GITHUB_TOKEN не задан: изменения каталога будут отклоняться.")
     if not args.no_bot and BOT_TOKEN:
         threading.Thread(target=TelegramBot(BOT_TOKEN, stop_event).run, daemon=True).start()
     elif not args.no_bot:

@@ -195,14 +195,20 @@
     return String(tgId) === ADMIN_ID;
   }
   async function syncCatalogToServer() {
-    if (!adminState() || location.protocol === 'file:' || !API_BASE) return;
+    if (!adminState() || location.protocol === 'file:') return;
+    if (!API_BASE) { setAdminStatus('Сохранено только на этом устройстве: настройте HTTPS API URL.'); return; }
     const initData = window.Telegram?.WebApp?.initData || '';
     if (!initData) return;
     try {
       const res = await fetch(`${API_BASE}/api/catalog`, { method: 'PUT', headers: { 'content-type': 'application/json', 'x-telegram-init-data': initData }, body: JSON.stringify(catalog) });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      setAdminStatus('Изменения сохранены в каталоге.');
-    } catch { setAdminStatus('Локально сохранено. Сервер пока недоступен.'); }
+      if (!res.ok) {
+        const detail = await res.json().catch(() => ({}));
+        throw new Error(detail.error || `HTTP ${res.status}`);
+      }
+      setAdminStatus('Каталог отправлен в GitHub; Actions обновит страницу.');
+    } catch (error) {
+      setAdminStatus(`Не удалось опубликовать каталог: ${error.message}`);
+    }
   }
   function persistCatalog() {
     localStorage.setItem('zabvenie:catalog', JSON.stringify(catalog));
@@ -246,8 +252,7 @@
     setStatus('загружаю архив');
     try {
       if (location.protocol === 'file:') throw new Error('file protocol uses embedded catalog');
-      const catalogUrl = API_BASE ? `${API_BASE}/api/catalog` : './catalog.json';
-      const res = await fetch(catalogUrl, { cache: 'no-store' });
+      const res = await fetch('./catalog.json', { cache: 'no-store' });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       catalog = normalize(await res.json());
       localStorage.setItem('zabvenie:catalog', JSON.stringify(catalog));
