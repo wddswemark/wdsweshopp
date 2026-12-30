@@ -54,28 +54,6 @@
       "k": 0
     },
     {
-      "id": 1004,
-      "t": "govno",
-      "d": "1fasdasfd",
-      "s": "M-L",
-      "p": 123,
-      "c": 3,
-      "at": 1798655155,
-      "ph": [
-        {
-          "u": "https://raw.githubusercontent.com/wddswemark/wdsweshopp/main/p/1004-1798655131-9ffc47e2.jpg"
-        },
-        {
-          "u": "https://raw.githubusercontent.com/wddswemark/wdsweshopp/main/p/1004-1798655149-2050e155.jpg"
-        }
-      ],
-      "measurements": {},
-      "ik": 0,
-      "bp": 123,
-      "o": 0,
-      "k": 0
-    },
-    {
       "id": 1003,
       "t": "Тестовые ботинки «Пепел»",
       "d": "Тестовая позиция для удаления и скидки.",
