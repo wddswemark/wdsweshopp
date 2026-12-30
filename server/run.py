@@ -28,7 +28,7 @@ import urllib.error
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
-from urllib.parse import parse_qsl, urlparse
+from urllib.parse import parse_qsl, quote, urlparse
 from urllib.request import Request, urlopen
 
 
@@ -258,6 +258,7 @@ class TelegramBot:
         self.stop_event = stop_event
         self.offset = 0
         self.menu_messages: dict[int, int] = {}
+        self.admin_states: dict[int, dict[str, Any]] = {}
         self.api_root = f"https://api.telegram.org/bot{token}/"
 
     def call(self, method: str, payload: dict[str, Any], photo_path: Path | None = None) -> dict[str, Any]:
@@ -338,15 +339,372 @@ class TelegramBot:
             method = "editMessageText"
         self.call(method, payload)
 
-    def send(self, chat_id: int, text: str) -> None:
-        self.call("sendMessage", {"chat_id": chat_id, "text": text})
+    def send(self, chat_id: int, text: str, reply_markup: dict[str, Any] | None = None) -> None:
+        payload: dict[str, Any] = {"chat_id": chat_id, "text": text}
+        if reply_markup:
+            payload["reply_markup"] = reply_markup
+        self.call("sendMessage", payload)
+
+    def edit_panel(self, message: dict[str, Any], text: str, rows: list[list[dict[str, str]]]) -> None:
+        self.call("editMessageText", {
+            "chat_id": message["chat"]["id"],
+            "message_id": message["message_id"],
+            "text": text,
+            "reply_markup": {"inline_keyboard": rows},
+        })
+
+    @staticmethod
+    def button(text: str, data: str) -> dict[str, str]:
+        return {"text": text, "callback_data": data}
+
+    def admin_home(self, message: dict[str, Any], user_id: int | None = None) -> None:
+        self.admin_states.pop(user_id if user_id is not None else int(message["chat"]["id"]), None)
+        self.edit_panel(message, "🛠 Админ-панель\n\nЧто нужно сделать?", [
+            [self.button("➕ Добавить вещь", "adm:add")],
+            [self.button("✏️ Редактировать / удалить товар", "adm:list:0")],
+            [self.button("🗂 Категории", "adm:cats")],
+            [self.button("🏷 Общая скидка", "adm:global")],
+        ])
+
+    def admin_items(self, message: dict[str, Any], page: int = 0) -> None:
+        try:
+            catalog = load_catalog_from_github()
+        except (RuntimeError, OSError) as error:
+            self.edit_panel(message, f"Не удалось загрузить каталог: {error}", [[self.button("← Админка", "adm:home")]])
+            return
+        items = catalog["items"]
+        page_size = 8
+        page = max(0, min(page, (len(items) - 1) // page_size if items else 0))
+        start = page * page_size
+        rows = [
+            [self.button(f"{item.get('t', 'Без названия')[:28]} · ID {item.get('id')}", f"adm:item:{item.get('id')}")]
+            for item in items[start:start + page_size]
+        ]
+        nav = []
+        if start:
+            nav.append(self.button("←", f"adm:list:{page - 1}"))
+        if start + page_size < len(items):
+            nav.append(self.button("→", f"adm:list:{page + 1}"))
+        if nav:
+            rows.append(nav)
+        rows.append([self.button("← Админка", "adm:home")])
+        self.edit_panel(message, f"Товары · {len(items)} шт.\nВыберите товар для редактирования или удаления:", rows)
+
+    def admin_item(self, message: dict[str, Any], item_id: int) -> None:
+        try:
+            catalog = load_catalog_from_github()
+            item = next((entry for entry in catalog["items"] if int(entry.get("id", -1)) == item_id), None)
+            if item is None:
+                self.edit_panel(message, "Товар не найден.", [[self.button("← К товарам", "adm:list:0")]])
+                return
+        except (RuntimeError, OSError, TypeError, ValueError) as error:
+            self.edit_panel(message, f"Не удалось загрузить товар: {error}", [[self.button("← Админка", "adm:home")]])
+            return
+        sale = int(item.get("ik", item.get("k", 0)) or 0)
+        base = item.get("bp") or item.get("o") or item.get("p")
+        text = (
+            f"Товар ID {item_id}\n\n{item.get('t', 'Без названия')}\n"
+            f"Цена: {base if base is not None else 'не указана'} ₽\n"
+            f"Размер: {item.get('s') or '—'}\n"
+            f"Скидка товара: {sale}%\n"
+            f"Категория: {item.get('c', 0)}"
+        )
+        self.edit_panel(message, text, [
+            [self.button("Имя", f"adm:field:{item_id}:t"), self.button("Цена", f"adm:field:{item_id}:p")],
+            [self.button("Размер", f"adm:field:{item_id}:s"), self.button("Категория", f"adm:category:{item_id}")],
+            [self.button("Описание", f"adm:field:{item_id}:d"), self.button("Фото", f"adm:field:{item_id}:photo")],
+            [self.button("Замеры", f"adm:field:{item_id}:measurements")],
+            [self.button("Скидка товара", f"adm:sale:{item_id}")],
+            [self.button("🗑 Удалить", f"adm:delete:{item_id}"), self.button("← К товарам", "adm:list:0")],
+        ])
+
+    def prompt_input(self, chat_id: int, user_id: int, stage: str, prompt: str, *, item_id: int | None = None, allow_skip: bool = False) -> None:
+        state: dict[str, Any] = {"mode": "add" if item_id is None and stage != "global_discount" else "edit", "stage": stage}
+        if item_id is not None:
+            state["item_id"] = item_id
+        self.admin_states[user_id] = state
+        rows = []
+        if allow_skip:
+            rows.append([self.button("Пропустить", "adm:skip")])
+        rows.append([self.button("Отмена", "adm:cancel")])
+        self.send(chat_id, prompt)
+        self.send(chat_id, "Выберите действие:", reply_markup={"inline_keyboard": rows})
+
+    def save_admin_catalog(self, chat_id: int, catalog: dict[str, Any], success: str, state_id: int | None = None) -> None:
+        try:
+            commit = save_catalog_to_github(catalog)
+            self.admin_states.pop(state_id if state_id is not None else chat_id, None)
+            self.send(chat_id, f"{success}\nКаталог сохранён в GitHub, коммит {commit[:7]}. Actions обновит витрину.")
+        except (RuntimeError, OSError, ValueError) as error:
+            self.send(chat_id, f"Не удалось сохранить каталог: {error}")
+
+    def sync_product_price(self, item: dict[str, Any], catalog: dict[str, Any]) -> None:
+        raw_base = item.get("bp")
+        if raw_base is None:
+            old_price = item.get("p")
+            old_original = item.get("o")
+            raw_base = old_original if old_original and old_price is not None and old_original > old_price else old_price
+        if raw_base in (None, ""):
+            item.update({"bp": None, "p": None, "o": 0, "k": 0})
+            return
+        base = int(raw_base)
+        global_sale = catalog.get("set", {}).get("discount", {})
+        global_percent = int(global_sale.get("percent", 0)) if global_sale.get("enabled") else 0
+        individual = int(item.get("ik", 0) or 0)
+        percent = global_percent or individual
+        item["bp"] = base
+        item["p"] = round(base * (1 - percent / 100))
+        item["o"] = base if percent else 0
+        item["k"] = percent
+
+    def set_global_discount(self, catalog: dict[str, Any], percent: int) -> None:
+        was_enabled = bool(catalog.get("set", {}).get("discount", {}).get("enabled"))
+        if percent and not was_enabled:
+            for item in catalog["items"]:
+                if "ik" not in item:
+                    old_price, old_original = item.get("p"), item.get("o")
+                    item["ik"] = int(item.get("k", 0) or 0) if old_price is not None and old_original and old_original > old_price else 0
+        catalog.setdefault("set", {})["discount"] = {"enabled": percent > 0, "percent": percent}
+        for item in catalog["items"]:
+            self.sync_product_price(item, catalog)
+
+    def store_telegram_photo(self, file_id: str, item_id: int) -> str:
+        file_info = self.call("getFile", {"file_id": file_id}).get("result", {})
+        file_path = str(file_info.get("file_path", ""))
+        suffix = Path(file_path).suffix.lower()
+        if suffix not in {".jpg", ".jpeg", ".png", ".webp"}:
+            suffix = ".jpg"
+        request = Request(f"https://api.telegram.org/file/bot{self.token}/{file_path}")
+        with urlopen(request, timeout=30) as response:
+            image = response.read(10 * 1024 * 1024 + 1)
+        if len(image) > 10 * 1024 * 1024:
+            raise RuntimeError("Фото больше 10 MB")
+        filename = f"{item_id}-{int(time.time())}-{os.urandom(4).hex()}{suffix}"
+        path = f"p/{filename}"
+        endpoint = f"https://api.github.com/repos/{GITHUB_OWNER}/{GITHUB_REPO}/contents/{quote(path)}"
+        github_request(endpoint, {
+            "message": f"Add product photo {item_id}",
+            "content": base64.b64encode(image).decode("ascii"),
+            "branch": GITHUB_BRANCH,
+        })
+        return f"https://raw.githubusercontent.com/{GITHUB_OWNER}/{GITHUB_REPO}/{quote(GITHUB_BRANCH)}/{quote(path)}"
+
+    def handle_admin_photo(self, message: dict[str, Any], chat_id: int, user_id: int) -> bool:
+        state = self.admin_states.get(user_id)
+        if not state or state.get("stage") != "add_photo":
+            return False
+        photos = message.get("photo") or []
+        if not photos:
+            return False
+        try:
+            file_id = str(photos[-1]["file_id"])
+            if state.get("mode") == "add":
+                catalog = load_catalog_from_github()
+                item_id = max((int(item.get("id", 0)) for item in catalog["items"]), default=0) + 1
+            else:
+                item_id = int(state["item_id"])
+            photo_url = self.store_telegram_photo(file_id, item_id)
+            if state.get("mode") == "add":
+                state.setdefault("values", {}).setdefault("photoUrls", []).append(photo_url)
+                self.send(chat_id, "Фото загружено в GitHub. Пришлите ещё или завершите добавление:", reply_markup={
+                    "inline_keyboard": [[self.button("Готово", "adm:photosdone"), self.button("Добавить ещё", "adm:photosmore")]]
+                })
+            else:
+                catalog = load_catalog_from_github()
+                item = next((entry for entry in catalog["items"] if int(entry.get("id", -1)) == item_id), None)
+                if item is None:
+                    raise RuntimeError("Товар не найден")
+                item.setdefault("ph", []).append({"u": photo_url})
+                commit = save_catalog_to_github(catalog)
+                self.send(chat_id, f"Фото товара ID {item_id} добавлено ({commit[:7]}). Можно прислать ещё или завершить:", reply_markup={
+                    "inline_keyboard": [[self.button("Готово", "adm:photosdone"), self.button("Добавить ещё", "adm:photosmore")]]
+                })
+            return True
+        except (RuntimeError, OSError, ValueError, TypeError, KeyError) as error:
+            self.send(chat_id, f"Не удалось сохранить фото: {error}")
+            return True
+
+    def finish_new_product(self, chat_id: int, user_id: int) -> None:
+        state = self.admin_states.get(user_id, {})
+        values = state.get("values", {})
+        try:
+            catalog = load_catalog_from_github()
+            item_id = max((int(item.get("id", 0)) for item in catalog["items"]), default=0) + 1
+            product = {
+                "id": item_id, "t": values["t"], "d": values.get("d", ""),
+                "s": values.get("s", ""), "p": values["p"], "c": values.get("c", 0),
+                "at": int(time.time()), "ph": [{"u": url} for url in values.get("photoUrls", [])],
+                "measurements": {key: values[key] for key in ("half", "length", "rise") if values.get(key)},
+                "ik": values.get("ik", 0),
+            }
+            if values.get("photoData"):
+                product["photoData"] = values["photoData"]
+            catalog["items"].insert(0, product)
+            self.sync_product_price(product, catalog)
+            self.save_admin_catalog(chat_id, catalog, f"Добавлен товар «{product['t']}» (ID {item_id}).", user_id)
+        except (RuntimeError, OSError, ValueError, TypeError, KeyError) as error:
+            self.admin_states.pop(user_id, None)
+            self.send(chat_id, f"Не удалось добавить товар: {error}")
+
+    def handle_admin_text(self, chat_id: int, user_id: int, text: str) -> bool:
+        state = self.admin_states.get(user_id)
+        if not state:
+            return False
+        if text.lower() in {"/cancel", "отмена"}:
+            self.admin_states.pop(user_id, None)
+            self.send(chat_id, "Действие отменено. Откройте /admin.")
+            return True
+        stage = state["stage"]
+        if stage == "global_discount":
+            try:
+                percent = int(text.replace("%", "").strip())
+                if not 0 <= percent <= 99:
+                    raise ValueError
+                catalog = load_catalog_from_github()
+                self.set_global_discount(catalog, percent)
+                self.save_admin_catalog(chat_id, catalog, "Общая скидка обновлена.", user_id)
+            except (ValueError, RuntimeError, OSError, TypeError) as error:
+                self.send(chat_id, f"Нужен процент от 0 до 99. Ошибка: {error}")
+            return True
+        if stage == "category_name":
+            name = text.strip()
+            if not name or len(name) > 40:
+                self.send(chat_id, "Название категории должно быть от 1 до 40 символов.")
+                return True
+            try:
+                catalog = load_catalog_from_github()
+                if state["mode"] == "category_new":
+                    category_id = max((int(cat.get("id", 0)) for cat in catalog.get("cats", [])), default=0) + 1
+                    catalog.setdefault("cats", []).append({"id": category_id, "t": name})
+                    result = f"Категория «{name}» создана."
+                else:
+                    category_id = int(state["category_id"])
+                    category = next(cat for cat in catalog.get("cats", []) if int(cat.get("id", -1)) == category_id)
+                    category["t"] = name
+                    result = f"Категория переименована в «{name}»."
+                self.save_admin_catalog(chat_id, catalog, result, user_id)
+            except (RuntimeError, OSError, ValueError, TypeError, StopIteration) as error:
+                self.admin_states.pop(user_id, None)
+                self.send(chat_id, f"Не удалось сохранить категорию: {error}")
+            return True
+        if stage.startswith("add_"):
+            key = stage[4:]
+            values = state.setdefault("values", {})
+            try:
+                if key == "p":
+                    values[key] = int(text.replace("₽", "").replace(" ", ""))
+                    if values[key] < 0:
+                        raise ValueError
+                elif key in {"half", "length", "rise", "d", "s"}:
+                    values[key] = "" if text == "-" else text
+                elif key == "ik":
+                    values[key] = int(text.replace("%", ""))
+                    if not 0 <= values[key] <= 99:
+                        raise ValueError
+                elif key == "photo":
+                    if text != "-" and not text.startswith("https://"):
+                        self.send(chat_id, "Нужна HTTPS-ссылка или «-», чтобы оставить без фото.")
+                        return True
+                    if text != "-":
+                        values["photoData"] = text
+                else:
+                    values[key] = text
+            except ValueError:
+                self.send(chat_id, "Проверьте значение. Для цены и скидки отправьте число; для пропуска необязательного поля — «-».")
+                return True
+            if state["mode"] == "edit":
+                self.apply_item_edit(chat_id, user_id, state, key)
+                return True
+            return self.advance_add(chat_id, user_id, text)
+        if stage == "field":
+            return True
+        return False
+
+    def advance_add(self, chat_id: int, user_id: int, text: str = "") -> bool:
+        state = self.admin_states.get(user_id)
+        if not state:
+            return True
+        stage = state["stage"]
+        if stage == "add_photo":
+            self.finish_new_product(chat_id, user_id)
+            return True
+        next_stage = {
+            "add_t": ("add_p", "Отправьте цену в рублях (0 — цена по запросу)."),
+            "add_p": ("add_s", "Укажите размер, например M–L. Можно «-», если не указан."),
+            "add_d": ("add_half", "Полуобхват (можно «-»):"),
+            "add_half": ("add_length", "Длина (можно «-»):"),
+            "add_length": ("add_rise", "Выход/посадка (можно «-»):"),
+        }
+        if stage == "add_s":
+            state["stage"] = "add_category"
+            try:
+                cats = load_catalog_from_github().get("cats", [])
+            except (RuntimeError, OSError) as error:
+                self.send(chat_id, f"Не удалось загрузить категории: {error}")
+                return True
+            rows = [[self.button(cat.get("t", "Без названия")[:30], f"adm:newcat:{cat.get('id')}")] for cat in cats]
+            rows.append([self.button("Без категории", "adm:newcat:0")])
+            rows.append([self.button("Отмена", "adm:cancel")])
+            self.send(chat_id, "Выберите категорию:", reply_markup={"inline_keyboard": rows})
+            return True
+        if stage == "add_rise":
+            state["stage"] = "add_ik"
+            self.send(chat_id, "Индивидуальная скидка в процентах (0 — без скидки):", reply_markup={"inline_keyboard": [[self.button("Без скидки", "adm:skip"), self.button("Отмена", "adm:cancel")]]})
+            return True
+        if stage == "add_ik":
+            state["stage"] = "add_photo"
+            self.send(chat_id, "Пришлите фото в чат или HTTPS-ссылку. Без фото нажмите «Пропустить».", reply_markup={"inline_keyboard": [[self.button("Пропустить", "adm:skip"), self.button("Отмена", "adm:cancel")]]})
+            return True
+        result = next_stage.get(stage)
+        if result:
+            state["stage"] = result[0]
+            self.send(chat_id, result[1], reply_markup={"inline_keyboard": [[self.button("Отмена", "adm:cancel")]]})
+        return True
+
+    def apply_item_edit(self, chat_id: int, user_id: int, state: dict[str, Any], key: str) -> None:
+        try:
+            catalog = load_catalog_from_github()
+            item = next((entry for entry in catalog["items"] if int(entry.get("id", -1)) == int(state["item_id"])), None)
+            if item is None:
+                raise RuntimeError("Товар не найден")
+            values = state.get("values", {})
+            if key == "p":
+                item["bp"] = values["p"]
+            elif key == "photo":
+                if values.get("photoData"):
+                    item["photoData"] = values["photoData"]
+                else:
+                    item.pop("photoData", None)
+            elif key in {"half", "length", "rise"}:
+                measurements = item.setdefault("measurements", {})
+                if values.get(key):
+                    measurements[key] = values[key]
+                else:
+                    measurements.pop(key, None)
+            elif key == "ik":
+                item["ik"] = values["ik"]
+            else:
+                item[key] = values.get(key, "")
+            self.sync_product_price(item, catalog)
+            self.save_admin_catalog(chat_id, catalog, f"Товар ID {state['item_id']} обновлён.", user_id)
+        except (RuntimeError, OSError, ValueError, TypeError, KeyError) as error:
+            self.admin_states.pop(user_id, None)
+            self.send(chat_id, f"Не удалось обновить товар: {error}")
 
     def handle(self, update: dict[str, Any]) -> None:
         callback = update.get("callback_query")
         if callback:
             query_id = callback.get("id")
             self.call("answerCallbackQuery", {"callback_query_id": query_id})
-            if callback.get("data") in {"faq", "menu"}:
+            data = str(callback.get("data", ""))
+            user_id = int((callback.get("from") or {}).get("id", 0))
+            message = callback.get("message") or {}
+            chat_id = int((message.get("chat") or {}).get("id", 0))
+            if data.startswith("adm:"):
+                if user_id != ADMIN_TG_ID:
+                    return
+                self.handle_admin_callback(data, message, chat_id, user_id)
+            elif data in {"faq", "menu"}:
                 is_faq = callback["data"] == "faq"
                 text = (
                     "Часто задаваемые вопросы\n\n"
@@ -361,10 +719,14 @@ class TelegramBot:
             return
         message = update.get("message") or {}
         text = str(message.get("text", "")).strip()
-        if not text:
-            return
         chat_id = int(message["chat"]["id"])
         user_id = int((message.get("from") or {}).get("id", 0))
+        if user_id == ADMIN_TG_ID and self.handle_admin_photo(message, chat_id, user_id):
+            return
+        if user_id == ADMIN_TG_ID and text and self.handle_admin_text(chat_id, user_id, text):
+            return
+        if not text:
+            return
         command = text.split(maxsplit=1)[0].split("@", 1)[0].lower()
         if command in {"/start", "/menu"}:
             self.send_menu(chat_id)
@@ -373,15 +735,18 @@ class TelegramBot:
             self.send(chat_id, "Эта команда доступна только владельцу магазина.")
             return
         if command == "/admin":
-            self.send(
-                chat_id,
-                "Админ-команды:\n"
-                "/catalog — показать позиции\n"
-                "/categories — показать категории\n"
-                "/add Название | Цена | Размер | ID категории | Описание | Фото HTTPS URL (опционально)\n"
-                "/delete ID — удалить позицию\n\n"
-                "Категория 0 — без категории. Фото можно не указывать.",
-            )
+            try:
+                catalog = load_catalog_from_github()
+                self.send(chat_id, f"🛠 Админ-панель\nВ каталоге {len(catalog['items'])} товаров.", reply_markup={
+                    "inline_keyboard": [
+                        [self.button("➕ Добавить вещь", "adm:add")],
+                        [self.button("✏️ Редактировать / удалить товар", "adm:list:0")],
+                        [self.button("🗂 Категории", "adm:cats")],
+                        [self.button("🏷 Общая скидка", "adm:global")],
+                    ]
+                })
+            except (RuntimeError, OSError) as error:
+                self.send(chat_id, f"Не удалось открыть админку: {error}")
         elif command == "/catalog":
             self.send_catalog(chat_id)
         elif command == "/categories":
@@ -392,6 +757,206 @@ class TelegramBot:
             self.delete_product(chat_id, text.partition(" ")[2])
         else:
             self.send(chat_id, "Чтобы открыть меню, отправьте /menu.")
+
+    def handle_admin_callback(self, data: str, message: dict[str, Any], chat_id: int, user_id: int) -> None:
+        if data == "adm:home":
+            self.admin_home(message, user_id)
+        elif data == "adm:cancel":
+            self.admin_states.pop(user_id, None)
+            self.admin_home(message, user_id)
+        elif data == "adm:add":
+            self.admin_states[user_id] = {"mode": "add", "stage": "add_t", "values": {}}
+            self.edit_panel(message, "➕ Добавление товара\n\nШаг 1: напишите название вещи.", [[self.button("Отмена", "adm:cancel")]])
+        elif data == "adm:cats":
+            self.admin_categories(message)
+        elif data == "adm:catnew":
+            self.admin_states[user_id] = {"mode": "category_new", "stage": "category_name"}
+            self.edit_panel(message, "Введите название новой категории:", [[self.button("Отмена", "adm:cancel")]])
+        elif data == "adm:photosdone":
+            state = self.admin_states.get(user_id)
+            if state and state.get("mode") == "add":
+                self.finish_new_product(chat_id, user_id)
+            else:
+                self.admin_states.pop(user_id, None)
+                self.send(chat_id, "Фото добавлено.")
+            self.edit_panel(message, "Фото принято.", [[self.button("Открыть админку", "adm:home")]])
+        elif data == "adm:photosmore":
+            self.send(chat_id, "Отправьте следующее фото.")
+        elif data == "adm:skip":
+            state = self.admin_states.get(user_id)
+            if not state:
+                self.admin_home(message, user_id)
+                return
+            stage = state.get("stage", "")
+            if state.get("mode") == "edit":
+                self.admin_states.pop(user_id, None)
+                self.admin_home(message, user_id)
+                return
+            key = stage[4:] if stage.startswith("add_") else ""
+            if key == "ik":
+                state.setdefault("values", {})["ik"] = 0
+            elif key in {"half", "length", "rise", "d", "s"}:
+                state.setdefault("values", {})[key] = ""
+            self.advance_add(chat_id, user_id, "-")
+        elif data == "adm:global":
+            try:
+                catalog = load_catalog_from_github()
+                sale = catalog.get("set", {}).get("discount", {})
+                percent = int(sale.get("percent", 0) or 0)
+                enabled = bool(sale.get("enabled"))
+                self.edit_panel(message, f"🏷 Общая скидка\nСейчас: {'включена' if enabled else 'выключена'} · {percent}%", [
+                    [self.button("Установить процент", "adm:global:percent")],
+                    [self.button("Выключить скидку", "adm:global:off")],
+                    [self.button("← Админка", "adm:home")],
+                ])
+            except (RuntimeError, OSError) as error:
+                self.edit_panel(message, f"Не удалось загрузить каталог: {error}", [[self.button("← Админка", "adm:home")]])
+        elif data == "adm:global:percent":
+            self.admin_states[user_id] = {"mode": "global", "stage": "global_discount"}
+            self.edit_panel(message, "Введите общую скидку в процентах (1–99). Введите 0, чтобы выключить:", [[self.button("Отмена", "adm:cancel")]])
+        elif data == "adm:global:off":
+            try:
+                catalog = load_catalog_from_github()
+                self.set_global_discount(catalog, 0)
+                self.save_admin_catalog(chat_id, catalog, "Общая скидка выключена.", user_id)
+            except (RuntimeError, OSError, ValueError, TypeError) as error:
+                self.send(chat_id, f"Не удалось отключить скидку: {error}")
+        elif data.startswith("adm:list:"):
+            try:
+                self.admin_items(message, int(data.rsplit(":", 1)[1]))
+            except ValueError:
+                self.admin_items(message)
+        elif data.startswith("adm:item:"):
+            try:
+                self.admin_item(message, int(data.rsplit(":", 1)[1]))
+            except ValueError:
+                self.admin_items(message)
+        elif data.startswith("adm:field:"):
+            parts = data.split(":")
+            if len(parts) != 4:
+                return
+            item_id, field = int(parts[2]), parts[3]
+            if field == "measurements":
+                self.edit_panel(message, "Какой замер изменить?", [
+                    [self.button("Полуобхват", f"adm:field:{item_id}:half"), self.button("Длина", f"adm:field:{item_id}:length")],
+                    [self.button("Выход", f"adm:field:{item_id}:rise")],
+                    [self.button("← К товару", f"adm:item:{item_id}")],
+                ])
+            elif field in {"t", "p", "s", "d", "photo", "half", "length", "rise"}:
+                self.admin_states[user_id] = {"mode": "edit", "stage": f"add_{field}", "item_id": item_id}
+                prompts = {
+                    "t": "Отправьте новое название.", "p": "Отправьте новую цену в рублях (0 — цена по запросу).",
+                    "s": "Отправьте размер или «-», чтобы очистить.", "d": "Отправьте описание или «-», чтобы очистить.",
+                    "photo": "Пришлите фото в чат, HTTPS-ссылку или «-», чтобы удалить ссылку.",
+                    "half": "Отправьте полуобхват или «-», чтобы удалить замер.",
+                    "length": "Отправьте длину или «-», чтобы удалить замер.",
+                    "rise": "Отправьте выход/посадку или «-», чтобы удалить замер.",
+                }
+                self.edit_panel(message, prompts[field], [[self.button("Отмена", "adm:cancel")]])
+        elif data.startswith("adm:category:"):
+            item_id = int(data.rsplit(":", 1)[1])
+            try:
+                cats = load_catalog_from_github().get("cats", [])
+                rows = [[self.button(cat.get("t", "Без названия")[:30], f"adm:setcat:{item_id}:{cat.get('id')}")] for cat in cats]
+                rows.append([self.button("Без категории", f"adm:setcat:{item_id}:0")])
+                rows.append([self.button("← К товару", f"adm:item:{item_id}")])
+                self.edit_panel(message, "Выберите категорию:", rows)
+            except (RuntimeError, OSError) as error:
+                self.edit_panel(message, f"Не удалось загрузить категории: {error}", [[self.button("← К товару", f"adm:item:{item_id}")]])
+        elif data.startswith("adm:setcat:"):
+            _, _, item_id_raw, category_raw = data.split(":")
+            try:
+                catalog = load_catalog_from_github()
+                item_id, category_id = int(item_id_raw), int(category_raw)
+                item = next(item for item in catalog["items"] if int(item.get("id", -1)) == item_id)
+                if category_id and not any(int(cat.get("id", -1)) == category_id for cat in catalog.get("cats", [])):
+                    raise ValueError("Категория не найдена")
+                item["c"] = category_id
+                self.save_admin_catalog(chat_id, catalog, f"Категория товара ID {item_id} обновлена.", user_id)
+            except (RuntimeError, OSError, ValueError, TypeError, StopIteration) as error:
+                self.send(chat_id, f"Не удалось изменить категорию: {error}")
+        elif data.startswith("adm:newcat:"):
+            state = self.admin_states.get(user_id)
+            if not state or state.get("stage") != "add_category":
+                return
+            try:
+                category_id = int(data.rsplit(":", 1)[1])
+                catalog = load_catalog_from_github()
+                if category_id and not any(int(cat.get("id", -1)) == category_id for cat in catalog.get("cats", [])):
+                    raise ValueError("Категория не найдена")
+                state.setdefault("values", {})["c"] = category_id
+                state["stage"] = "add_d"
+                self.send(chat_id, "Напишите описание товара или нажмите «Пропустить»:", reply_markup={"inline_keyboard": [[self.button("Пропустить", "adm:skip"), self.button("Отмена", "adm:cancel")]]})
+            except (RuntimeError, OSError, ValueError, TypeError) as error:
+                self.send(chat_id, f"Не удалось выбрать категорию: {error}")
+        elif data.startswith("adm:sale:"):
+            item_id = int(data.rsplit(":", 1)[1])
+            self.admin_states[user_id] = {"mode": "edit", "stage": "add_ik", "item_id": item_id}
+            self.edit_panel(message, "Отправьте скидку этого товара в процентах (0–99). Ноль уберёт индивидуальную скидку.", [[self.button("Отмена", "adm:cancel")]])
+        elif data.startswith("adm:delete:"):
+            item_id = int(data.rsplit(":", 1)[1])
+            self.edit_panel(message, f"Удалить товар ID {item_id}? Это действие сразу сохранит каталог.", [
+                [self.button("Да, удалить", f"adm:deleteyes:{item_id}"), self.button("Нет", f"adm:item:{item_id}")],
+            ])
+        elif data.startswith("adm:deleteyes:"):
+            item_id = int(data.rsplit(":", 1)[1])
+            try:
+                catalog = load_catalog_from_github()
+                original_count = len(catalog["items"])
+                catalog["items"] = [item for item in catalog["items"] if int(item.get("id", -1)) != item_id]
+                if len(catalog["items"]) == original_count:
+                    raise ValueError("Товар уже отсутствует")
+                self.save_admin_catalog(chat_id, catalog, f"Товар ID {item_id} удалён.", user_id)
+            except (RuntimeError, OSError, ValueError, TypeError) as error:
+                self.send(chat_id, f"Не удалось удалить товар: {error}")
+        elif data.startswith("adm:cat:"):
+            category_id = int(data.rsplit(":", 1)[1])
+            try:
+                catalog = load_catalog_from_github()
+                category = next((entry for entry in catalog.get("cats", []) if int(entry.get("id", -1)) == category_id), None)
+                if category is None:
+                    raise ValueError("Категория не найдена")
+                used = sum(1 for item in catalog["items"] if int(item.get("c", 0) or 0) == category_id)
+                self.edit_panel(message, f"Категория «{category.get('t', '')}»\nТоваров в категории: {used}", [
+                    [self.button("Переименовать", f"adm:catname:{category_id}")],
+                    [self.button("Удалить категорию", f"adm:catdel:{category_id}")],
+                    [self.button("← К категориям", "adm:cats")],
+                ])
+            except (RuntimeError, OSError, ValueError, TypeError) as error:
+                self.edit_panel(message, f"Не удалось открыть категорию: {error}", [[self.button("← К категориям", "adm:cats")]])
+        elif data.startswith("adm:catname:"):
+            category_id = int(data.rsplit(":", 1)[1])
+            self.admin_states[user_id] = {"mode": "category_edit", "stage": "category_name", "category_id": category_id}
+            self.edit_panel(message, "Отправьте новое название категории:", [[self.button("Отмена", "adm:cancel")]])
+        elif data.startswith("adm:catdel:"):
+            category_id = int(data.rsplit(":", 1)[1])
+            self.edit_panel(message, "Удалить категорию? Товары из неё останутся в каталоге и перейдут в «без категории».", [
+                [self.button("Да, удалить", f"adm:catdeleteyes:{category_id}"), self.button("Нет", f"adm:cat:{category_id}")],
+            ])
+        elif data.startswith("adm:catdeleteyes:"):
+            category_id = int(data.rsplit(":", 1)[1])
+            try:
+                catalog = load_catalog_from_github()
+                category = next((entry for entry in catalog.get("cats", []) if int(entry.get("id", -1)) == category_id), None)
+                if category is None:
+                    raise ValueError("Категория уже удалена")
+                catalog["cats"] = [entry for entry in catalog.get("cats", []) if int(entry.get("id", -1)) != category_id]
+                for item in catalog["items"]:
+                    if int(item.get("c", 0) or 0) == category_id:
+                        item["c"] = 0
+                self.save_admin_catalog(chat_id, catalog, f"Категория «{category.get('t', '')}» удалена. Товары перенесены в «без категории».", user_id)
+            except (RuntimeError, OSError, ValueError, TypeError) as error:
+                self.send(chat_id, f"Не удалось удалить категорию: {error}")
+
+    def admin_categories(self, message: dict[str, Any]) -> None:
+        try:
+            catalog = load_catalog_from_github()
+            rows = [[self.button(f"{category.get('t', 'Без названия')[:30]} · ID {category.get('id')}", f"adm:cat:{category.get('id')}")] for category in catalog.get("cats", [])]
+            rows.append([self.button("➕ Новая категория", "adm:catnew")])
+            rows.append([self.button("← Админка", "adm:home")])
+            self.edit_panel(message, f"🗂 Категории · {len(catalog.get('cats', []))}", rows)
+        except (RuntimeError, OSError) as error:
+            self.edit_panel(message, f"Не удалось загрузить категории: {error}", [[self.button("← Админка", "adm:home")]])
 
     def send_catalog(self, chat_id: int) -> None:
         try:

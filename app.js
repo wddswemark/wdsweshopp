@@ -28,7 +28,7 @@
   const money = (n) => n ? `${Number(n).toLocaleString('ru-RU')} ₽` : 'цена по запросу';
   const asset = (id, suffix = '.webp') => `./p/${id}${suffix}`;
   const itemPhotos = (item) => {
-    const photos = Array.isArray(item?.ph) ? item.ph.map((p) => p?.b ? asset(p.b) : p?.l ? `data:image/webp;base64,${p.l}` : '').filter(Boolean) : [];
+    const photos = Array.isArray(item?.ph) ? item.ph.map((p) => p?.b ? asset(p.b) : p?.u ? p.u : p?.l ? `data:image/webp;base64,${p.l}` : '').filter(Boolean) : [];
     if (!photos.length && (item?.photoData || item?.photo)) photos.push(item.photoData || asset(item.photo));
     return [...new Set(photos)];
   };
