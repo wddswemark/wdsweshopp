@@ -148,6 +148,23 @@ def publish_catalog(payload: str) -> str:
         return result["commit"]["sha"]
 
 
+def load_catalog_from_github() -> dict[str, Any]:
+    endpoint = f"https://api.github.com/repos/{GITHUB_OWNER}/{GITHUB_REPO}/contents/catalog.json?ref={GITHUB_BRANCH}"
+    file_data = github_request(endpoint)
+    if file_data.get("encoding") != "base64":
+        raise RuntimeError("GitHub вернул каталог в неподдерживаемом формате")
+    try:
+        catalog = json.loads(base64.b64decode(file_data["content"]).decode("utf-8"))
+    except (KeyError, ValueError, UnicodeDecodeError, json.JSONDecodeError):
+        raise RuntimeError("Не удалось прочитать catalog.json из GitHub") from None
+    return validate_catalog(catalog)
+
+
+def save_catalog_to_github(catalog: dict[str, Any]) -> str:
+    payload = json.dumps(validate_catalog(catalog), ensure_ascii=False, indent=2) + "\n"
+    return publish_catalog(payload)
+
+
 def telegram_user_from_init_data(init_data: str) -> tuple[int | None, str]:
     """Проверяет подпись Telegram WebApp initData и возвращает user id."""
     if not BOT_TOKEN:
@@ -266,10 +283,104 @@ class TelegramBot:
             return
         chat_id = int(message["chat"]["id"])
         user_id = int((message.get("from") or {}).get("id", 0))
-        if text.startswith("/admin"):
-            self.send(chat_id, "Админ-доступ разрешён." if user_id == ADMIN_TG_ID else "Эта команда доступна только владельцу магазина.")
+        command = text.split(maxsplit=1)[0].split("@", 1)[0].lower()
+        if command in {"/admin", "/add", "/delete", "/catalog", "/categories"} and user_id != ADMIN_TG_ID:
+            self.send(chat_id, "Эта команда доступна только владельцу магазина.")
+            return
+        if command == "/admin":
+            self.send(
+                chat_id,
+                "Админ-команды:\n"
+                "/catalog — показать позиции\n"
+                "/categories — показать категории\n"
+                "/add Название | Цена | Размер | ID категории | Описание | Фото HTTPS URL (опционально)\n"
+                "/delete ID — удалить позицию\n\n"
+                "Категория 0 — без категории. Фото можно не указывать.",
+            )
+        elif command == "/catalog":
+            self.send_catalog(chat_id)
+        elif command == "/categories":
+            self.send_categories(chat_id)
+        elif command == "/add":
+            self.add_product(chat_id, text.partition(" ")[2])
+        elif command == "/delete":
+            self.delete_product(chat_id, text.partition(" ")[2])
         else:
             self.send(chat_id, "Забвение\n\nВсё, что сейчас есть в наличии, фото, размеры и цены. Загляни, пока вещь не ушла.")
+
+    def send_catalog(self, chat_id: int) -> None:
+        try:
+            catalog = load_catalog_from_github()
+            items = catalog["items"][:40]
+            lines = [f"{item.get('id')}: {item.get('t', 'Без названия')}" for item in items]
+            suffix = f"\n… и ещё {len(catalog['items']) - len(items)}" if len(catalog["items"]) > len(items) else ""
+            self.send(chat_id, f"В каталоге {len(catalog['items'])} позиций:\n" + ("\n".join(lines) or "Каталог пуст.") + suffix)
+        except (RuntimeError, OSError) as error:
+            self.send(chat_id, f"Не удалось прочитать каталог: {error}")
+
+    def send_categories(self, chat_id: int) -> None:
+        try:
+            catalog = load_catalog_from_github()
+            lines = [f"{category.get('id')}: {category.get('t', 'Без названия')}" for category in catalog.get("cats", [])]
+            self.send(chat_id, "Категории:\n" + ("\n".join(lines) or "Категорий нет.") + "\n0: без категории")
+        except (RuntimeError, OSError) as error:
+            self.send(chat_id, f"Не удалось прочитать категории: {error}")
+
+    def add_product(self, chat_id: int, arguments: str) -> None:
+        fields = [field.strip() for field in arguments.split("|")]
+        if len(fields) not in {5, 6}:
+            self.send(chat_id, "Формат: /add Название | Цена | Размер | ID категории | Описание | Фото HTTPS URL (опционально)")
+            return
+        try:
+            title, raw_price, size, raw_category, description = fields[:5]
+            price = int(raw_price)
+            category_id = int(raw_category or "0")
+            photo_url = fields[5] if len(fields) == 6 else ""
+            if not title or price < 0 or category_id < 0:
+                raise ValueError
+            if photo_url and not photo_url.lower().startswith("https://"):
+                raise ValueError
+            catalog = load_catalog_from_github()
+            categories = catalog.get("cats", [])
+            if category_id and not any(int(category.get("id", -1)) == category_id for category in categories):
+                self.send(chat_id, "Такой ID категории нет. Посмотрите список категорий в catalog.json.")
+                return
+            new_id = max((int(item.get("id", 0)) for item in catalog["items"]), default=0) + 1
+            product = {
+                "id": new_id,
+                "t": title,
+                "d": description,
+                "s": size,
+                "p": price,
+                "c": category_id,
+                "at": int(time.time()),
+                "ph": [],
+            }
+            if photo_url:
+                product["photoData"] = photo_url
+            catalog["items"].insert(0, product)
+            commit = save_catalog_to_github(catalog)
+            self.send(chat_id, f"Добавлено: {title} (ID {new_id}). GitHub Actions обновит витрину. Коммит {commit[:7]}.")
+        except (RuntimeError, OSError) as error:
+            self.send(chat_id, f"Не удалось добавить товар: {error}")
+        except (ValueError, TypeError):
+            self.send(chat_id, "Цена и ID категории должны быть целыми неотрицательными числами.")
+
+    def delete_product(self, chat_id: int, arguments: str) -> None:
+        try:
+            item_id = int(arguments.strip())
+            catalog = load_catalog_from_github()
+            remaining = [item for item in catalog["items"] if int(item.get("id", -1)) != item_id]
+            if len(remaining) == len(catalog["items"]):
+                self.send(chat_id, f"Позиция с ID {item_id} не найдена.")
+                return
+            catalog["items"] = remaining
+            commit = save_catalog_to_github(catalog)
+            self.send(chat_id, f"Позиция ID {item_id} удалена. GitHub Actions обновит витрину. Коммит {commit[:7]}.")
+        except (RuntimeError, OSError) as error:
+            self.send(chat_id, f"Не удалось удалить товар: {error}")
+        except (ValueError, TypeError):
+            self.send(chat_id, "Формат: /delete ID")
 
     def run(self) -> None:
         print("Telegram-поллинг включён.")

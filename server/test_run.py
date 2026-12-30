@@ -45,6 +45,34 @@ class CatalogPublishingTests(unittest.TestCase):
             thread.join()
             server.server_close()
 
+    def test_admin_bot_commands_add_and_delete_catalog_items(self):
+        bot = run.TelegramBot("unused", threading.Event())
+        messages = []
+        bot.send = lambda chat_id, text: messages.append((chat_id, text))
+        catalog = {
+            "cats": [{"id": 2, "t": "Худи"}],
+            "items": [{"id": 4, "t": "Старый товар", "p": 1000}],
+        }
+        update = lambda text: {
+            "message": {
+                "chat": {"id": 123},
+                "from": {"id": run.ADMIN_TG_ID},
+                "text": text,
+            }
+        }
+
+        with patch.object(run, "load_catalog_from_github", return_value=catalog), patch.object(
+            run, "save_catalog_to_github", return_value="abcdef123456"
+        ) as save:
+            bot.handle(update("/add Новый товар | 2500 | M | 2 | Описание"))
+            self.assertEqual([item["id"] for item in catalog["items"]], [5, 4])
+            bot.handle(update("/delete 5"))
+
+        self.assertEqual([item["id"] for item in catalog["items"]], [4])
+        self.assertEqual(save.call_count, 2)
+        self.assertIn("добавлено", messages[0][1].lower())
+        self.assertIn("удалена", messages[1][1].lower())
+
 
 if __name__ == "__main__":
     unittest.main()

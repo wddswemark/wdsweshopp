@@ -5,7 +5,7 @@
 
 ## GitHub Pages
 
-Workflow `.github/workflows/pages.yml` публикует содержимое ветки `main`.
+Workflow `.github/workflows/pages.yml` публикует статические файлы из ветки `main`.
 HTTPS-адрес вида:
 
 `https://wddswemark.github.io/wdsweshopp/`
@@ -14,8 +14,8 @@ HTTPS-адрес вида:
 
 ## Python-бот и публикация каталога
 
-1. На сервере установите Python 3.
-2. Скопируйте `server/.env.example` в `server/.env`, затем задайте значения:
+1. На VPS установите Python 3 и клонируйте этот репозиторий.
+2. Скопируйте `server/.env.example` в `server/.env`, задайте значения и ограничьте доступ к файлу (`chmod 600 server/.env`):
 
 ```env
 ADMIN_TG_ID=1018272961
@@ -32,18 +32,11 @@ PORT=4190
 
 Создайте fine-grained token только для `wddswemark/wdsweshopp`, с `Contents: Read and write`; храните его только в `server/.env` на VPS. Не добавляйте `.env` в Git.
 
-3. Дайте VPS домен, направьте DNS A-запись на его IP и установите Caddy. В Caddyfile:
+3. Запустите `python3 server/run.py`. Python API слушает только `127.0.0.1`; бот работает через Telegram polling.
+4. Напишите боту `/admin`. Каталог можно смотреть командами `/catalog` и `/categories`, добавлять — `/add Название | Цена | Размер | ID категории | Описание`, удалять — `/delete ID`. Фото — необязательное последнее поле HTTPS URL.
+5. Команды администратора записывают `catalog.json` в GitHub; push автоматически запускает Actions и обновляет Pages. Откройте **Settings → Pages**, выберите **GitHub Actions** как источник деплоя, затем разрешите workflow в **Actions**, если GitHub запросит подтверждение.
+6. В BotFather укажите Web App URL `https://wddswemark.github.io/wdsweshopp/`.
 
-```caddy
-api.example.com {
-    reverse_proxy 127.0.0.1:4190
-}
-```
+Для редактирования каталога прямо в панели Mini App дополнительно нужен HTTPS-домен API. Направьте домен на VPS, настройте Caddy с `reverse_proxy 127.0.0.1:4190` и укажите в `config.js` `apiBase: "https://api.example.com"`. Без API домена изменения из панели останутся локальными, но команды бота продолжат менять публичный каталог.
 
-4. В `config.js` укажите `apiBase: "https://api.example.com"` (без завершающего `/`). Это адрес только Python API; сам Web App остаётся на GitHub Pages.
-5. Запустите `python3 server/run.py` из клонированного репозитория. Скопируйте `server/.env.example` в `server/.env`, заполните секреты и задайте права `chmod 600 server/.env`. Для автоматического запуска после перезагрузки используйте systemd.
-6. В BotFather задайте Web App URL `https://wddswemark.github.io/wdsweshopp/`.
-
-Админское добавление и удаление меняют каталог через защищённый Python API. Сервер проверяет Telegram `initData`, затем коммитит `catalog.json` в GitHub. Коммит автоматически запускает `.github/workflows/pages.yml`, и Actions публикует обновлённый каталог. Ни токен бота, ни GitHub token не отправляются браузеру.
-
-Без HTTPS-домена для API панель администратора сохранит правки только локально на устройстве. GitHub Pages уже обслуживается по HTTPS, но не может запускать Python.
+Токены бота и GitHub хранятся только в `.env` на VPS. Actions и браузер их не получают. Python API не раздаёт файлы репозитория или секреты.
