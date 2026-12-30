@@ -16,6 +16,7 @@
   const ADMIN_ID = '1018272961';
   const prefsKey = 'zabvenie:filters';
   const favKey = 'zabvenie:favs';
+  let editingItemId = null;
   const readFavs = () => { try { return new Set(JSON.parse(localStorage.getItem(favKey) || '[]')); } catch { return new Set(); } };
   const writeFavs = (set) => localStorage.setItem(favKey, JSON.stringify([...set]));
 
@@ -53,9 +54,9 @@
       const photos = itemPhotos(item), photo = photos[0] || '';
       const img = photo ? `<img src="${esc(photo)}" alt="${esc(item.t || '')}" loading="lazy" onerror="this.remove()">` : `<span class="placeholder">${esc((item.t || 'З').slice(0, 1))}</span>`;
       const sold = item.x || item.status === 'sold' ? '<span class="sold">продано</span>' : '';
-      const discount = item.k ? `<span class="discount">−${esc(item.k)}%</span>` : '';
-      const old = item.o ? `<s>${money(item.o)}</s>` : '';
-      return `<article class="card" style="animation-delay:${Math.min(index * 35, 500)}ms" data-id="${esc(item.id)}"><div class="media">${img}${sold}${discount}<button class="heart" aria-label="В избранное" data-fav="${esc(item.id)}"><svg viewBox="0 0 24 24"><path d="M20.8 8.6c0 5.2-8.8 10.1-8.8 10.1S3.2 13.8 3.2 8.6A4.6 4.6 0 0 1 12 6.4a4.6 4.6 0 0 1 8.8 2.2Z"/></svg></button></div><div class="meta"><div class="name">${esc(item.t || 'без названия')}</div><div class="details"><span>${esc(item.s || '—')}</span><span class="price">${old} ${money(item.p)}</span></div></div></article>`;
+      const discount = activeDiscount(item) ? `<span class="discount">−${esc(activeDiscount(item))}%</span>` : '';
+      const old = activeDiscount(item) ? `<s>${money(basePrice(item))}</s>` : '';
+      return `<article class="card" style="animation-delay:${Math.min(index * 35, 500)}ms" data-id="${esc(item.id)}"><div class="media">${img}${sold}${discount}<button class="heart" aria-label="В избранное" data-fav="${esc(item.id)}"><svg viewBox="0 0 24 24"><path d="M20.8 8.6c0 5.2-8.8 10.1-8.8 10.1S3.2 13.8 3.2 8.6A4.6 4.6 0 0 1 12 6.4a4.6 4.6 0 0 1 8.8 2.2Z"/></svg></button></div><div class="meta"><div class="name">${esc(item.t || 'без названия')}</div><div class="details">${sizeMarkup(item.s)}<span class="price">${old} ${money(currentPrice(item))}</span></div></div></article>`;
     }).join('');
     $$('.card', grid).forEach((card) => {
       card.addEventListener('pointermove', (e) => {
@@ -79,8 +80,24 @@
     $('[data-back-catalog]', empty)?.addEventListener('click', () => { favOnly = false; $$('.tab').forEach((x) => x.classList.toggle('active', x.id !== 'favTab')); drawCards(); });
   }
 
-  const detail = $('#detail'), detailMedia = $('#detailMedia'), detailTitle = $('#detailTitle'), detailMeta = $('#detailMeta'), detailDescription = $('#detailDescription'), detailRelated = $('#detailRelated'), detailFav = $('#detailFav'), detailShare = $('#detailShare');
+  const detail = $('#detail'), detailMedia = $('#detailMedia'), detailTitle = $('#detailTitle'), detailMeta = $('#detailMeta'), detailDescription = $('#detailDescription'), detailRelated = $('#detailRelated'), detailFav = $('#detailFav');
   let detailItem = null, detailCloseTimer = 0;
+  const basePrice = (item) => Number(item.bp) > 0 ? Number(item.bp) : (Number(item.o) > Number(item.p) ? Number(item.o) : Number(item.p));
+  const globalSale = () => catalog?.set?.discount?.enabled ? Number(catalog.set.discount.percent) : 0;
+  const currentPrice = (item) => globalSale()
+    ? Math.round(basePrice(item) * (1 - globalSale() / 100))
+    : (Number(item.ik) ? Math.round(basePrice(item) * (1 - Number(item.ik) / 100)) : Number(item.p));
+  const activeDiscount = (item) => globalSale() || Number(item.ik) || (Number(item.k) && Number(item.o) > Number(item.p) ? Number(item.k) : 0);
+  const sizeMarkup = (size) => size ? `<span class="size-chip">${esc(size)}</span>` : '<span class="size-chip muted">Размер не указан</span>';
+  function measurementsMarkup(item) {
+    const measurements = item.measurements || {};
+    const values = [
+      ['Полуобхват', measurements.half],
+      ['Длина', measurements.length],
+      ['Выход', measurements.rise],
+    ].filter(([, value]) => value !== undefined && value !== null && String(value).trim() !== '');
+    return values.length ? `<div class="measurements">${values.map(([label, value]) => `<div class="measure-card"><span>${label}</span><strong>${esc(value)} см</strong></div>`).join('')}</div>` : '';
+  }
   function relatedMarkup(item) {
     const same = (catalog?.items || []).filter((x) => String(x.id) !== String(item.id) && Number(x.c) === Number(item.c));
     const picks = [...same, ...(catalog?.items || []).filter((x) => String(x.id) !== String(item.id) && !same.includes(x))].slice(0, 3);
@@ -98,7 +115,8 @@
     $$('.card.selected').forEach((x) => x.classList.remove('selected')); if (card?.classList) card.classList.add('selected');
     detailMedia.innerHTML = galleryMarkup(item);
     detailTitle.textContent = item.t || 'Без названия';
-    detailMeta.innerHTML = item.o ? `<strong>${money(item.p)}</strong> <s>${money(item.o)}</s> <em>−${esc(item.k || Math.round((1 - item.p / item.o) * 100))}%</em> · размер ${esc(item.s || 'не указан')}` : `${money(item.p)}  ·  размер ${esc(item.s || 'не указан')}`;
+    const discount = activeDiscount(item);
+    detailMeta.innerHTML = `<div class="detail-price">${discount ? `<s>${money(basePrice(item))}</s><strong>${money(currentPrice(item))}</strong><em>−${esc(discount)}%</em>` : `<strong>${money(currentPrice(item))}</strong>`}</div><div class="detail-size">${sizeMarkup(item.s)}</div>${measurementsMarkup(item)}`;
     detailDescription.textContent = item.d || 'Описание появится в архиве позже.';
     detailRelated.innerHTML = relatedMarkup(item); detailRelated.hidden = !detailRelated.innerHTML;
     const liked = readFavs().has(Number(item.id)); detailFav.classList.toggle('on', liked); detailFav.setAttribute('aria-label', liked ? 'Убрать из избранного' : 'Добавить в избранное');
@@ -193,10 +211,12 @@
     detailCard.addEventListener('pointercancel', () => reset(true));
     detailCard.addEventListener('pointerleave', () => { if (active && startedOnGallery) reset(true); });
   })();
-  $('#sellerBtn').addEventListener('click', () => { window.location.href = 'https://t.me/wertisobot'; });
+  $('#sellerBtn').addEventListener('click', () => {
+    if (!detailItem) return;
+    const text = `Привет! Хочу купить: ${detailItem.t}, размер ${detailItem.s || 'не указан'}, ${money(currentPrice(detailItem))}`;
+    window.location.href = `tg://user?id=7906677689&text=${encodeURIComponent(text)}`;
+  });
   detailFav.addEventListener('click', () => { if (!detailItem) return; const next = readFavs(); const id = Number(detailItem.id); next.has(id) ? next.delete(id) : next.add(id); writeFavs(next); detailFav.classList.toggle('on', next.has(id)); detailFav.setAttribute('aria-label', next.has(id) ? 'Убрать из избранного' : 'Добавить в избранное'); drawCards(); });
-  detailShare.addEventListener('click', async () => { if (!detailItem) return; const text = `${detailItem.t} · ${money(detailItem.p)}\n${location.href.split('#')[0]}#item-${detailItem.id}`; try { if (navigator.share) await navigator.share({ title: detailItem.t, text, url: `${location.href.split('#')[0]}#item-${detailItem.id}` }); else if (navigator.clipboard) { await navigator.clipboard.writeText(text); showToast('Ссылка скопирована'); } } catch (e) { if (e?.name !== 'AbortError') showToast('Не получилось поделиться'); } });
-  function showToast(message) { let toast = $('#toast'); if (!toast) { toast = document.createElement('div'); toast.id = 'toast'; document.body.appendChild(toast); } toast.textContent = message; toast.classList.add('show'); clearTimeout(showToast.timer); showToast.timer = setTimeout(() => toast.classList.remove('show'), 1800); }
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
     if (!faqOverlay.hidden) closeFaq();
@@ -258,24 +278,119 @@
       catalog.cats = (catalog.cats || []).filter((c) => Number(c.id) !== id);
       catalog.items = (catalog.items || []).map((item) => Number(item.c) === id ? { ...item, c: 0 } : item);
       persistCatalog(); renderAdminCategories(); renderAdminItems();
-      setAdminStatus('Категория удалена. Вещи сохранены без категории.');
+      setSaveStatus('Категория удалена. Вещи сохранены без категории.');
     }));
   }
   function renderAdminItems() {
     const box = $('#adminItems'); if (!box) return;
     renderAdminCategories();
-    box.innerHTML = (catalog?.items || []).slice(0, 80).map((item) => `<div class="admin-item"><span>${esc(item.t)}<small>${money(item.p)} · ${esc(item.s || '—')}</small></span><button data-remove="${item.id}" aria-label="Удалить">×</button></div>`).join('');
-    $('[data-remove]', box).forEach((b) => b.addEventListener('click', () => { catalog.items = catalog.items.filter((x) => String(x.id) !== String(b.dataset.remove)); persistCatalog(); renderAdminItems(); }));
+    const sale = catalog?.set?.discount || { enabled: false, percent: 0 };
+    $('#adminGlobalDiscount').checked = Boolean(sale.enabled);
+    $('#adminGlobalPercent').value = sale.percent || '';
+    box.innerHTML = (catalog?.items || []).slice(0, 80).map((item) => `<div class="admin-item"><span>${esc(item.t)}<small>${money(currentPrice(item))} · ${esc(item.s || 'размер не указан')}</small></span><div class="admin-item-actions"><button type="button" data-edit="${esc(item.id)}" aria-label="Изменить ${esc(item.t)}">Изменить</button><button type="button" data-remove="${esc(item.id)}" aria-label="Удалить ${esc(item.t)}">×</button></div></div>`).join('');
+    $('[data-remove]', box).forEach((b) => b.addEventListener('click', () => { catalog.items = catalog.items.filter((x) => String(x.id) !== String(b.dataset.remove)); persistCatalog(); renderAdminItems(); setSaveStatus('Товар удалён.'); }));
+    $('[data-edit]', box) && $$('[data-edit]', box).forEach((button) => button.addEventListener('click', () => editAdminItem(button.dataset.edit)));
+  }
+  function editAdminItem(id) {
+    const item = catalog.items.find((product) => String(product.id) === String(id));
+    if (!item) return;
+    editingItemId = item.id;
+    $('#adminTitle').value = item.t || '';
+    $('#adminPrice').value = basePrice(item) || '';
+    $('#adminSize').value = item.s || '';
+    $('#adminCategory').value = String(item.c || 0);
+    $('#adminDiscount').value = item.ik || (!globalSale() && item.k ? item.k : '');
+    $('#adminDescription').value = item.d || '';
+    $('#adminHalf').value = item.measurements?.half || '';
+    $('#adminLength').value = item.measurements?.length || '';
+    $('#adminRise').value = item.measurements?.rise || '';
+    $('#adminAdd').textContent = 'Сохранить изменения';
+    $('#adminCancelEdit').hidden = false;
+    $('#adminTitle').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    $('#adminTitle').focus();
+    setAdminStatus(`Редактирование: ${item.t}`);
+  }
+  function resetAdminForm() {
+    editingItemId = null;
+    for (const id of ['adminTitle', 'adminPrice', 'adminSize', 'adminDescription', 'adminDiscount', 'adminHalf', 'adminLength', 'adminRise']) $(`#${id}`).value = '';
+    $('#adminPhoto').value = '';
+    $('#adminAdd').textContent = 'Добавить вещь';
+    $('#adminCancelEdit').hidden = true;
+  }
+  function applyGlobalDiscount() {
+    const enabled = $('#adminGlobalDiscount').checked;
+    const wasEnabled = globalSale() > 0;
+    const rawPercent = Number($('#adminGlobalPercent').value);
+    if (enabled && (!Number.isFinite(rawPercent) || rawPercent < 1 || rawPercent > 99)) { setAdminStatus('Укажите скидку от 1 до 99%.'); return; }
+    const percent = enabled ? rawPercent : 0;
+    catalog.set ||= {};
+    catalog.set.discount = { enabled, percent: enabled ? percent : 0 };
+    catalog.items = catalog.items.map((item) => {
+      const base = basePrice(item);
+      return enabled
+        ? { ...item, bp: base, ik: item.ik !== undefined ? Number(item.ik) || 0 : (wasEnabled ? 0 : (Number(item.k) || 0)), o: base, p: Math.round(base * (1 - percent / 100)), k: percent }
+        : (() => {
+            const individualPercent = Number(item.ik) || 0;
+            return { ...item, bp: base, o: individualPercent ? base : 0, p: Math.round(base * (1 - individualPercent / 100)), k: individualPercent };
+          })();
+    });
+    persistCatalog();
+    renderAdminItems();
+    setSaveStatus(enabled ? `Скидка ${percent}% применена ко всем товарам.` : 'Общая скидка выключена, цены восстановлены.');
+  }
+  function readImage(file) {
+    return createImageBitmap(file).then((bitmap) => {
+      const scale = Math.min(1, 1000 / Math.max(bitmap.width, bitmap.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      bitmap.close();
+      return canvas.toDataURL('image/webp', 0.82);
+    });
   }
   async function addAdminItem() {
     catalog ||= { cats: [], items: [] };
     const title = $('#adminTitle').value.trim(), base = Number($('#adminPrice').value), size = $('#adminSize').value.trim(), categoryId = Number($('#adminCategory').value) || 0, discount = Math.max(0, Math.min(99, Number($('#adminDiscount').value) || 0));
-    if (!title || !base) { $('#adminStatus').textContent = 'Нужно указать название и цену'; return; }
+    if (!title || !Number.isFinite(base) || base <= 0) { setAdminStatus('Укажите название и цену больше нуля.'); return; }
     const cat = catalog.cats.find((x) => Number(x.id) === categoryId);
     const file = $('#adminPhoto').files?.[0]; let photoData = '';
-    if (file) photoData = await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(file); });
-    catalog.items.unshift({ id: Math.max(0, ...catalog.items.map((x) => Number(x.id) || 0)) + 1, t: title, d: $('#adminDescription').value.trim(), s: size, p: Math.round(base * (1 - discount / 100)), o: discount ? base : 0, k: discount, c: cat?.id || 0, at: Math.floor(Date.now() / 1000), ph: [], photoData });
-    persistCatalog(); renderAdminItems(); $('#adminStatus').textContent = 'Вещь добавлена в локальный каталог';
+    try { if (file) photoData = await readImage(file); }
+    catch { setAdminStatus('Не удалось обработать фото. Выберите другое изображение.'); return; }
+    const measurements = {
+      half: $('#adminHalf').value.trim(),
+      length: $('#adminLength').value.trim(),
+      rise: $('#adminRise').value.trim(),
+    };
+    const globalPercent = globalSale();
+    const existing = editingItemId ? catalog.items.find((item) => String(item.id) === String(editingItemId)) : null;
+    const individualPercent = globalPercent ? Number(existing?.ik) || 0 : discount;
+    const salePercent = globalPercent || individualPercent;
+    const product = {
+      ...(existing || {}),
+      id: editingItemId || Math.max(0, ...catalog.items.map((x) => Number(x.id) || 0)) + 1,
+      t: title,
+      d: $('#adminDescription').value.trim(),
+      s: size,
+      p: Math.round(base * (1 - salePercent / 100)),
+      o: salePercent ? base : 0,
+      k: salePercent,
+      bp: base,
+      ik: individualPercent,
+      c: cat?.id || 0,
+      at: Math.floor(Date.now() / 1000),
+      ph: [],
+      measurements,
+    };
+    if (file) product.photoData = photoData;
+    else if (existing?.photoData) product.photoData = existing.photoData;
+    if (existing?.ph) product.ph = existing.ph;
+    if (existing) catalog.items = catalog.items.map((item) => String(item.id) === String(existing.id) ? product : item);
+    else catalog.items.unshift(product);
+    persistCatalog();
+    renderAdminItems();
+    resetAdminForm();
+    setSaveStatus(existing ? 'Изменения товара отправлены на публикацию.' : 'Товар добавлен. Публикация отправлена.');
   }
 
   async function loadCatalog() {
@@ -306,6 +421,7 @@
 
   const panel = $('#syncPanel'), adminStatus = $('#adminStatus'), confirmBox = $('#confirm');
   const setAdminStatus = (text) => { adminStatus.textContent = text; };
+  const setSaveStatus = (text) => setAdminStatus(API_BASE ? text : `${text} Сейчас сохранено только на этом устройстве: API URL не настроен.`);
   $('#syncOpen').addEventListener('click', () => { panel.classList.add('open'); drawConfig(); if (adminState()) { $('#adminGate').hidden = false; renderAdminItems(); } setAdminStatus('Выборы сохраняются на этом устройстве.'); });
   $('#syncClose').addEventListener('click', () => panel.classList.remove('open'));
   panel.addEventListener('click', (e) => { if (e.target === panel) panel.classList.remove('open'); });
@@ -316,16 +432,22 @@
     catalog ||= { cats: [], items: [] };
     if ((catalog.cats || []).some((c) => c.t.toLowerCase() === title.toLowerCase())) { setAdminStatus('Такая категория уже есть.'); return; }
     const id = Math.max(0, ...(catalog.cats || []).map((c) => Number(c.id) || 0)) + 1;
-    catalog.cats.push({ id, t: title }); persistCatalog(); renderAdminCategories(); $('#adminCategory').value = String(id); input.value = ''; setAdminStatus('Категория добавлена.');
+    catalog.cats.push({ id, t: title }); persistCatalog(); renderAdminCategories(); $('#adminCategory').value = String(id); input.value = ''; setSaveStatus('Категория добавлена.');
   });
   $('#adminCategoryDelete').addEventListener('click', () => {
     const select = $('#adminCategory'), id = Number(select?.value || 0);
     if (!id) { setAdminStatus('Выберите категорию для удаления.'); return; }
     catalog.cats = (catalog.cats || []).filter((c) => Number(c.id) !== id);
     catalog.items = (catalog.items || []).map((item) => Number(item.c) === id ? { ...item, c: 0 } : item);
-    persistCatalog(); renderAdminCategories(); renderAdminItems(); setAdminStatus('Категория удалена. Вещи сохранены без категории.');
+    persistCatalog(); renderAdminCategories(); renderAdminItems(); setSaveStatus('Категория удалена. Вещи сохранены без категории.');
   });
   $('#adminAdd').addEventListener('click', () => { if (adminState()) void addAdminItem(); });
+  $('#adminCancelEdit').addEventListener('click', resetAdminForm);
+  $('#applyGlobalDiscount').addEventListener('click', () => { if (adminState()) applyGlobalDiscount(); });
+  $('#adminGlobalDiscount').addEventListener('change', () => { if (adminState()) applyGlobalDiscount(); });
+  $('#adminGlobalPercent').addEventListener('change', () => {
+    if (adminState() && $('#adminGlobalDiscount').checked) applyGlobalDiscount();
+  });
   window.addEventListener('online', () => { setStatus('сеть восстановлена'); loadCatalog(); });
   window.addEventListener('offline', () => setStatus('офлайн / локальная копия', true));
 
