@@ -58,7 +58,7 @@
       const photos = itemPhotos(item), photo = photos[0] || '';
       const img = photo ? `<img src="${esc(photo)}" alt="${esc(item.t || '')}" loading="lazy" onerror="this.remove()">` : `<span class="placeholder">${esc((item.t || 'З').slice(0, 1))}</span>`;
       const sold = item.x || item.status === 'sold' ? '<span class="sold">продано</span>' : '';
-      const discount = activeDiscount(item) ? `<span class="discount">−${esc(activeDiscount(item))}%</span>` : '';
+      const discount = activeDiscount(item) ? `<span class="discount">−${esc(activeDiscount(item))}</span>` : '';
       const old = activeDiscount(item) ? `<s>${money(basePrice(item))}</s>` : '';
       return `<article class="card" style="animation-delay:${Math.min(index * 35, 500)}ms" data-id="${esc(item.id)}"><div class="media">${img}${sold}${discount}<button class="heart" aria-label="В избранное" data-fav="${esc(item.id)}"><svg viewBox="0 0 24 24"><path d="M20.8 8.6c0 5.2-8.8 10.1-8.8 10.1S3.2 13.8 3.2 8.6A4.6 4.6 0 0 1 12 6.4a4.6 4.6 0 0 1 8.8 2.2Z"/></svg></button></div><div class="meta"><div class="name">${esc(item.t || 'без названия')}</div><div class="details">${sizeMarkup(item.s)}<span class="price">${old} ${money(currentPrice(item))}</span></div></div></article>`;
     }).join('');
@@ -87,20 +87,41 @@
   const detail = $('#detail'), detailMedia = $('#detailMedia'), detailTitle = $('#detailTitle'), detailMeta = $('#detailMeta'), detailDescription = $('#detailDescription'), detailRelated = $('#detailRelated'), detailFav = $('#detailFav');
   let detailItem = null, detailCloseTimer = 0;
   const basePrice = (item) => Number(item.bp) > 0 ? Number(item.bp) : (Number(item.o) > Number(item.p) ? Number(item.o) : Number(item.p));
-  const globalSale = () => catalog?.set?.discount?.enabled ? Number(catalog.set.discount.percent) : 0;
-  const currentPrice = (item) => globalSale()
-    ? Math.round(basePrice(item) * (1 - globalSale() / 100))
-    : (Number(item.ik) ? Math.round(basePrice(item) * (1 - Number(item.ik) / 100)) : Number(item.p));
-  const activeDiscount = (item) => globalSale() || Number(item.ik) || (Number(item.k) && Number(item.o) > Number(item.p) ? Number(item.k) : 0);
+  const globalDiscount = () => catalog?.set?.discount?.enabled ? catalog.set.discount : null;
+  const globalSale = () => globalDiscount()?.type === 'amount' ? 0 : Number(globalDiscount()?.percent || 0);
+  const currentPrice = (item) => {
+    const sale = globalDiscount();
+    if (sale?.type === 'amount') {
+      const base = basePrice(item);
+      const amount = Number(sale.amount || 0);
+      return base > amount ? base - amount : item.p;
+    }
+    if (sale?.enabled) return Math.round(basePrice(item) * (1 - Number(sale.percent || 0) / 100));
+    return Number(item.ik) ? Math.round(basePrice(item) * (1 - Number(item.ik) / 100)) : Number(item.p);
+  };
+  const activeDiscount = (item) => {
+    const sale = globalDiscount();
+    if (sale?.type === 'amount') {
+      const base = basePrice(item);
+      return base > Number(sale.amount || 0) ? `${Number(sale.amount).toLocaleString('ru-RU')} ₽` : '';
+    }
+    const percent = Number(sale?.percent || item.ik || (Number(item.k) && Number(item.o) > Number(item.p) ? item.k : 0));
+    return percent ? `${percent}%` : '';
+  };
   const sizeMarkup = (size) => size ? `<span class="size-chip">${esc(size)}</span>` : '<span class="size-chip muted">Размер не указан</span>';
   function measurementsMarkup(item) {
     const measurements = item.measurements || {};
-    const values = [
-      ['Полуобхват', measurements.half],
-      ['Длина', measurements.length],
-      ['Выход', measurements.rise],
-    ].filter(([, value]) => value !== undefined && value !== null && String(value).trim() !== '');
-    return values.length ? `<div class="measurements">${values.map(([label, value]) => `<div class="measure-card"><span>${label}</span><strong>${esc(value)} см</strong></div>`).join('')}</div>` : '';
+    const category = catalog?.cats?.find((entry) => Number(entry.id) === Number(item.c));
+    const categoryName = String(category?.t || '').toLowerCase();
+    const isShoes = /обув|кроссов|ботин|кед/.test(categoryName);
+    const isTop = /куртк|худи|кофт|футбол|лонгслив|свит|верх/.test(categoryName);
+    const values = isShoes
+      ? [['Длина стельки', measurements.insole ?? measurements.length]]
+      : isTop
+        ? [['Длина', measurements.length], ['Ширина', measurements.width ?? measurements.half], ['Рукав от плеча/горла', measurements.sleeve]]
+        : [['Полуобхват', measurements.half], ['Длина', measurements.length], ['Выход', measurements.rise]];
+    const shown = values.filter(([, value]) => value !== undefined && value !== null && String(value).trim() !== '');
+    return shown.length ? `<div class="measurements">${shown.map(([label, value]) => `<div class="measure-card"><span>${label}</span><strong>${esc(value)} см</strong></div>`).join('')}</div>` : '';
   }
   function relatedMarkup(item) {
     const same = (catalog?.items || []).filter((x) => String(x.id) !== String(item.id) && Number(x.c) === Number(item.c));
@@ -120,7 +141,7 @@
     detailMedia.innerHTML = galleryMarkup(item);
     detailTitle.textContent = item.t || 'Без названия';
     const discount = activeDiscount(item);
-    detailMeta.innerHTML = `<div class="detail-price">${discount ? `<s>${money(basePrice(item))}</s><strong>${money(currentPrice(item))}</strong><em>−${esc(discount)}%</em>` : `<strong>${money(currentPrice(item))}</strong>`}</div><div class="detail-size">${sizeMarkup(item.s)}</div>${measurementsMarkup(item)}`;
+    detailMeta.innerHTML = `<div class="detail-price">${discount ? `<s>${money(basePrice(item))}</s><strong>${money(currentPrice(item))}</strong><em>−${esc(discount)}</em>` : `<strong>${money(currentPrice(item))}</strong>`}</div><div class="detail-size">${sizeMarkup(item.s)}</div>${measurementsMarkup(item)}`;
     detailDescription.textContent = item.d || 'Описание появится в архиве позже.';
     detailRelated.innerHTML = relatedMarkup(item); detailRelated.hidden = !detailRelated.innerHTML;
     const liked = readFavs().has(Number(item.id)); detailFav.classList.toggle('on', liked); detailFav.setAttribute('aria-label', liked ? 'Убрать из избранного' : 'Добавить в избранное');
@@ -353,7 +374,7 @@
     if (enabled && (!Number.isFinite(rawPercent) || rawPercent < 1 || rawPercent > 99)) { setAdminStatus('Укажите скидку от 1 до 99%.'); return; }
     const percent = enabled ? rawPercent : 0;
     catalog.set ||= {};
-    catalog.set.discount = { enabled, percent: enabled ? percent : 0 };
+    catalog.set.discount = { enabled, type: 'percent', percent: enabled ? percent : 0 };
     catalog.items = catalog.items.map((item) => {
       const base = basePrice(item);
       return enabled
@@ -392,6 +413,7 @@
       rise: $('#adminRise').value.trim(),
     };
     const globalPercent = globalSale();
+    const globalAmount = globalDiscount()?.type === 'amount' ? Number(globalDiscount().amount || 0) : 0;
     const existing = editingItemId ? catalog.items.find((item) => String(item.id) === String(editingItemId)) : null;
     const individualPercent = globalPercent ? Number(existing?.ik) || 0 : discount;
     const salePercent = globalPercent || individualPercent;
@@ -401,11 +423,12 @@
       t: title,
       d: $('#adminDescription').value.trim(),
       s: size,
-      p: Math.round(base * (1 - salePercent / 100)),
-      o: salePercent ? base : 0,
+      p: globalAmount && base > globalAmount ? base - globalAmount : Math.round(base * (1 - salePercent / 100)),
+      o: salePercent || globalAmount ? base : 0,
       k: salePercent,
       bp: base,
       ik: individualPercent,
+      ...(globalAmount ? { saleAmount: Math.min(globalAmount, base) } : {}),
       c: cat?.id || 0,
       at: Math.floor(Date.now() / 1000),
       ph: [],
