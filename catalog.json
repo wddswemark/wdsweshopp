@@ -25,7 +25,58 @@
       "t": "Аксессуары"
     }
   ],
-  "items": [],
+  "items": [
+    {
+      "id": 1,
+      "t": "George Gina&Lucy Jr.Postman",
+      "d": "Прекрасная сумка в около идеальном состоянии (за исключением карабина). Небольшой момент с биркой, подробнее покажу в лс. Оригинал",
+      "s": "one size",
+      "p": 7490,
+      "c": 6,
+      "at": 1798821117,
+      "ph": [
+        {
+          "u": "https://raw.githubusercontent.com/wddswemark/wdsweshopp/main/p/1-1798820941-4aaaa835.jpg"
+        },
+        {
+          "u": "https://raw.githubusercontent.com/wddswemark/wdsweshopp/main/p/1-1798820952-f9ca145c.jpg"
+        },
+        {
+          "u": "https://raw.githubusercontent.com/wddswemark/wdsweshopp/main/p/1-1798820962-c885c14b.jpg"
+        },
+        {
+          "u": "https://raw.githubusercontent.com/wddswemark/wdsweshopp/main/p/1-1798820969-dc3a2769.jpg"
+        },
+        {
+          "u": "https://raw.githubusercontent.com/wddswemark/wdsweshopp/main/p/1-1798821047-0ad5082a.jpg"
+        },
+        {
+          "u": "https://raw.githubusercontent.com/wddswemark/wdsweshopp/main/p/1-1798821057-b63454c3.jpg"
+        },
+        {
+          "u": "https://raw.githubusercontent.com/wddswemark/wdsweshopp/main/p/1-1798821062-8ea588c9.jpg"
+        },
+        {
+          "u": "https://raw.githubusercontent.com/wddswemark/wdsweshopp/main/p/1-1798821073-21dd4fe1.jpg"
+        },
+        {
+          "u": "https://raw.githubusercontent.com/wddswemark/wdsweshopp/main/p/1-1798821089-15743543.jpg"
+        },
+        {
+          "u": "https://raw.githubusercontent.com/wddswemark/wdsweshopp/main/p/1-1798821099-f3a02a5c.jpg"
+        },
+        {
+          "u": "https://raw.githubusercontent.com/wddswemark/wdsweshopp/main/p/1-1798821104-d2e223b4.jpg"
+        }
+      ],
+      "measurements": {},
+      "ik": 0,
+      "bp": 7990,
+      "o": 7990,
+      "k": 0,
+      "saleAmount": 500
+    }
+  ],
   "set": {
     "discount": {
       "enabled": true,
