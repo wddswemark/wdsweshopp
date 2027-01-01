@@ -31,7 +31,7 @@
       "t": "George Gina&Lucy Jr.Postman",
       "d": "Прекрасная сумка в около идеальном состоянии (за исключением карабина). Небольшой момент с биркой, подробнее покажу в лс. Оригинал",
       "s": "one size",
-      "p": 7490,
+      "p": 7990,
       "c": 6,
       "at": 1798821117,
       "ph": [
@@ -72,16 +72,15 @@
       "measurements": {},
       "ik": 0,
       "bp": 7990,
-      "o": 7990,
-      "k": 0,
-      "saleAmount": 500
+      "o": 0,
+      "k": 0
     }
   ],
   "set": {
     "discount": {
-      "enabled": true,
-      "type": "amount",
-      "amount": 500
+      "enabled": false,
+      "type": "percent",
+      "percent": 0
     }
   }
 }
