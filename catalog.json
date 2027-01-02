@@ -27,6 +27,41 @@
   ],
   "items": [
     {
+      "id": 2,
+      "t": "Balmain Yacht Edition Sweater",
+      "d": "Прекрасный очень теплый и приятный свитер от люкс бренда. Оригинал, на эту коллекцию не было и не будет пали.",
+      "s": "M-L",
+      "p": 5990,
+      "c": 2,
+      "at": 1798894841,
+      "ph": [
+        {
+          "u": "https://raw.githubusercontent.com/wddswemark/wdsweshopp/main/p/2-1798894810-1ab0bf93.jpg"
+        },
+        {
+          "u": "https://raw.githubusercontent.com/wddswemark/wdsweshopp/main/p/2-1798894816-6961f80d.jpg"
+        },
+        {
+          "u": "https://raw.githubusercontent.com/wddswemark/wdsweshopp/main/p/2-1798894823-eb7c0cd7.jpg"
+        },
+        {
+          "u": "https://raw.githubusercontent.com/wddswemark/wdsweshopp/main/p/2-1798894831-cf5d395a.jpg"
+        },
+        {
+          "u": "https://raw.githubusercontent.com/wddswemark/wdsweshopp/main/p/2-1798894836-0827b98e.jpg"
+        }
+      ],
+      "measurements": {
+        "length": "72",
+        "width": "56",
+        "sleeve": "64"
+      },
+      "ik": 0,
+      "bp": 5990,
+      "o": 0,
+      "k": 0
+    },
+    {
       "id": 1,
       "t": "George Gina&Lucy Jr.Postman",
       "d": "Прекрасная сумка в около идеальном состоянии (за исключением карабина). Небольшой момент с биркой, подробнее покажу в лс. Оригинал",
